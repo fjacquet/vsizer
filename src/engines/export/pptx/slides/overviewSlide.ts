@@ -55,14 +55,25 @@ export interface ReplicationBlockStrings {
 /** The overview slide draws the replication block for at most this many files. */
 // shortcut: 4-file cap, add pagination if a real estate needs more
 const REPLICATION_MAX_ROWS = 4
-const REPLICATION_LINE_H = 0.24
+const REPLICATION_LINE_H = 0.36
 
 const shortStamp = (iso: string): string => iso.slice(0, 16).replace('T', ' ')
 
-const bandwidthText = (e: ReplicationEstimate, l: ReplicationBlockStrings['labels']): string => {
+// Peak is the dimensioning figure: bold navy, larger; p95 and daily average follow in grey.
+const bandwidthRuns = (
+  e: ReplicationEstimate,
+  l: ReplicationBlockStrings['labels'],
+): PptxGenJS.TextProps[] => {
   const one = (label: string, b: ReplicationEstimate['peak']): string =>
     `${label} ${fmtGbps(b.gbps)} Gb/s · ${fmtGBps(b.gBps)} GB/s`
-  return [one(l.peak, e.peak), one(l.p95, e.p95), one(l.average, e.average)].join('   |   ')
+  const sep = { text: '   |   ', options: { color: THEME.grey, fontSize: 11 } }
+  return [
+    { text: one(l.peak, e.peak), options: { bold: true, color: THEME.navy, fontSize: 14 } },
+    sep,
+    { text: one(l.p95, e.p95), options: { color: THEME.darkText, fontSize: 11 } },
+    sep,
+    { text: one(l.average, e.average), options: { color: THEME.darkText, fontSize: 11 } },
+  ]
 }
 
 /**
@@ -128,7 +139,7 @@ export const addOverviewSlide = (
   const replicationRows = (replication?.rows ?? []).slice(0, REPLICATION_MAX_ROWS)
   // Title line + one line per file + two note lines + padding (ADR-0021); rows shrink to fit.
   const replicationH =
-    replicationRows.length === 0 ? 0 : 0.2 + replicationRows.length * REPLICATION_LINE_H + 0.4 + 0.1
+    replicationRows.length === 0 ? 0 : 0.3 + replicationRows.length * REPLICATION_LINE_H + 0.5 + 0.1
   const top = 1.25
   const bottomPad = 0.5 + replicationH
   const rowH = clusters.length === 0 ? 0 : (SLIDE_H - top - bottomPad) / clusters.length
@@ -346,16 +357,16 @@ export const addOverviewSlide = (
       x: 0.45,
       y: y0,
       w: 12,
-      h: 0.2,
+      h: 0.26,
       fontFace: FONT,
-      fontSize: 8,
+      fontSize: 11,
       bold: true,
       color: THEME.gold,
       valign: 'top',
       margin: 0,
     })
     replicationRows.forEach((row, i) => {
-      const y = y0 + 0.2 + i * REPLICATION_LINE_H
+      const y = y0 + 0.3 + i * REPLICATION_LINE_H
       const window =
         row.start != null && row.end != null
           ? ` ${r.window({ start: shortStamp(row.start), end: shortStamp(row.end) })}`
@@ -371,32 +382,30 @@ export const addOverviewSlide = (
           w: 5.2,
           h: REPLICATION_LINE_H,
           fontFace: FONT,
-          fontSize: 8,
+          fontSize: 10,
           valign: 'middle',
           margin: 0,
         },
       )
-      slide.addText(bandwidthText(row.estimate, r.labels), {
-        x: 5.7,
+      slide.addText(bandwidthRuns(row.estimate, r.labels), {
+        x: 5.2,
         y,
-        w: 7.2,
+        w: 7.7,
         h: REPLICATION_LINE_H,
         fontFace: FONT,
-        fontSize: 9,
-        color: THEME.darkText,
         valign: 'middle',
         margin: 0,
       })
     })
-    const notesY = y0 + 0.2 + replicationRows.length * REPLICATION_LINE_H
+    const notesY = y0 + 0.3 + replicationRows.length * REPLICATION_LINE_H
     for (const [i, note] of [r.assumptionAllWrites, r.rttNote].entries()) {
       slide.addText(note, {
         x: 0.45,
-        y: notesY + i * 0.2,
+        y: notesY + i * 0.24,
         w: 12.4,
-        h: 0.2,
+        h: 0.24,
         fontFace: FONT,
-        fontSize: 7,
+        fontSize: 9,
         color: THEME.grey,
         valign: 'middle',
         margin: 0,

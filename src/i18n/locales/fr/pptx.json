@@ -81,5 +81,16 @@
     },
     "legendReference": "Référence VMware :",
     "footer": "Source : {{file}} — vInfo (Overall Cpu Readiness)"
+  },
+  "replication": {
+    "title": "Estimation de la bande passante de réplication",
+    "labels": {
+      "peak": "Pic",
+      "p95": "95e perc.",
+      "average": "Moy. jour"
+    },
+    "window": "Fenêtre de collecte : {{start}} → {{end}}",
+    "assumptionAllWrites": "Le pic et le 95e percentile supposent que tout l'I/O est en écriture et que la taille d'IO moyenne s'applique au pic : peut sous-estimer si les IO du pic sont plus gros",
+    "rttNote": "PowerStore Metro Volume : latence aller-retour ≤ 5 ms (à confirmer pour PowerStoreOS 5.2)"
   }
 }

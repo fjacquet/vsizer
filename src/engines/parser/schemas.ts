@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { VInfoRow } from '../../types'
+import type { ReplicationInputs, VInfoRow } from '../../types'
 
 /**
  * Runtime validators for the canonical row shapes. These are applied at the
@@ -116,4 +116,18 @@ export const GlobalSummarySchema = z.object({
   // reported readiness (Live Optics-only estate). Wired but not
   // currently surfaced — see ADR-0012 V2 follow-up note.
   vmsAboveReadinessWarning: z.number().int().nonnegative().nullable(),
+})
+
+/**
+ * Live Optics `Summary` I/O figures (ADR-0021). The four numeric fields must be
+ * finite and strictly positive: a blank, zero or text cell reads as 0 upstream
+ * and must not produce a bandwidth of 0 / NaN on a slide.
+ */
+export const ReplicationInputsSchema: z.ZodType<ReplicationInputs> = z.object({
+  peakIops: z.number().positive().finite(),
+  p95Iops: z.number().positive().finite(),
+  avgWriteIoKiB: z.number().positive().finite(),
+  dailyWriteMiB: z.number().positive().finite(),
+  start: z.string().nullable(),
+  end: z.string().nullable(),
 })

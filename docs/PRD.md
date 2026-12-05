@@ -110,6 +110,11 @@ the 2026-05-14 update on the `'none'` → `'self'` relaxation.
   above the 5 % warning threshold, and exposed through `readinessAvailable`.
   Live Optics workbooks do not expose this metric; aggregates report `null` and
   the dashboard / deck render a factual "non disponible" line. See ADR-0012.
+- **Replication bandwidth estimate (Live Optics only)** is read from the VMWARE workbook's
+  `Summary` sheet (`IOPS Peak`, `IOPS 95th Percentile`, `Avg Write IO Size`, `Avg Daily Write`)
+  and rendered as a conditional block on the overview (all-clusters) PPTX slide, one line per
+  file, in Gb/s and GB/s. It assumes all I/O are writes
+  and is an estimate, not a bound. See ADR-0021.
 
 ### 5.3 Dashboard
 

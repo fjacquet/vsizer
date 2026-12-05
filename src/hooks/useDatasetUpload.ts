@@ -83,6 +83,7 @@ export function useDatasetUpload(): {
           parseErrors: result.parseErrors,
           aggregates: result.aggregates,
           globals: result.globals,
+          replication: result.replication,
         })
 
         const totalRowErrors = result.parseErrors.length

@@ -1,10 +1,13 @@
 // src/engines/export/pptx/assemble.ts
+import type { SourceReplication } from '../../../types'
 import { topReadinessVmsByCluster } from '../../aggregation/vinfoMerge'
 import type { IngestResult } from '../../ingest'
 import type { BuildPptxInput, PptxStrings } from './builder'
 
 export function assembleBuildPptxInput(
-  dataset: Pick<IngestResult, 'globals' | 'aggregates' | 'vhost' | 'vinfo'>,
+  dataset: Pick<IngestResult, 'globals' | 'aggregates' | 'vhost' | 'vinfo'> & {
+    replication?: ReadonlyArray<SourceReplication>
+  },
   strings: PptxStrings,
   selectedClusters: ReadonlySet<string> = new Set(),
 ): BuildPptxInput {
@@ -16,6 +19,7 @@ export function assembleBuildPptxInput(
     clusters,
     vhost: dataset.vhost,
     topReadinessByCluster: topReadinessVmsByCluster(dataset.vinfo),
+    replication: dataset.replication ?? [],
     strings,
   }
 }

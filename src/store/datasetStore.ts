@@ -3,7 +3,14 @@ import { aggregateClusters } from '../engines/aggregation/aggregateClusters'
 import { aggregateGlobals } from '../engines/aggregation/globals'
 import type { SourceFormat } from '../engines/parser/detectSource'
 import { isOrphanCluster } from '../engines/parser/synthesizeOrphanClusters'
-import type { ClusterAggregate, GlobalSummary, SourceFile, VHostRow, VInfoRow } from '../types'
+import type {
+  ClusterAggregate,
+  GlobalSummary,
+  SourceFile,
+  SourceReplication,
+  VHostRow,
+  VInfoRow,
+} from '../types'
 
 /**
  * Single source of truth for the parsed dataset and the user's export
@@ -57,6 +64,10 @@ export interface DatasetState {
   /** Estate-wide rollup. Filled at the same time as `aggregates`. */
   globals: GlobalSummary | null
 
+  /** Live Optics `Summary` I/O figures, one entry per file (ADR-0021). Aggregate
+   *  figures only — no workbook rows — so ADR-0004 still holds. */
+  replication: SourceReplication[]
+
   setMergedDataset(input: {
     sources: SourceFile[]
     source: SourceFormat
@@ -65,6 +76,7 @@ export interface DatasetState {
     parseErrors: DatasetState['parseErrors']
     aggregates: Record<string, ClusterAggregate>
     globals: GlobalSummary
+    replication: SourceReplication[]
   }): void
   toggleCluster(name: string): void
   /** Convenience: deselect every cluster (effectively clears the filter). */
@@ -89,12 +101,22 @@ const emptyState = (): Omit<
   stretchedClusters: new Set<string>(),
   aggregates: {},
   globals: null,
+  replication: [],
 })
 
 export const useDatasetStore = create<DatasetState>((set) => ({
   ...emptyState(),
 
-  setMergedDataset: ({ sources, source, vinfo, vhost, parseErrors, aggregates, globals }) =>
+  setMergedDataset: ({
+    sources,
+    source,
+    vinfo,
+    vhost,
+    parseErrors,
+    aggregates,
+    globals,
+    replication,
+  }) =>
     set({
       sources,
       source,
@@ -103,6 +125,7 @@ export const useDatasetStore = create<DatasetState>((set) => ({
       parseErrors,
       aggregates,
       globals,
+      replication,
       // New dataset → fresh selection + fresh stretched flags.
       selectedClusters: new Set<string>(),
       stretchedClusters: new Set<string>(),

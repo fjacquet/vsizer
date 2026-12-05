@@ -137,5 +137,16 @@ export function buildPptxStrings(
       legendReference: t('contention.legendReference'),
       footer: t('contention.footer', { file: sourceFile }),
     },
+    replication: {
+      title: t('replication.title'),
+      labels: {
+        peak: t('replication.labels.peak'),
+        p95: t('replication.labels.p95'),
+        average: t('replication.labels.average'),
+      },
+      window: ({ start, end }) => t('replication.window', { start, end }),
+      assumptionAllWrites: t('replication.assumptionAllWrites'),
+      rttNote: t('replication.rttNote'),
+    },
   }
 }

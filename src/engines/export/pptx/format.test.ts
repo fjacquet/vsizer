@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  fmtGBps,
+  fmtGbps,
   fmtGhzPerCore,
   fmtGhzPptx,
   fmtIntPptx,
@@ -34,6 +36,18 @@ describe('fmtIntPptx', () => {
 
   it('truncates fractional parts (matches the Python int(x) behavior)', () => {
     expect(fmtIntPptx(42.9)).toBe('42')
+  })
+})
+
+describe('fmtGbps / fmtGBps', () => {
+  it('formats Gb/s with one decimal and GB/s with two', () => {
+    expect(fmtGbps(26.2144)).toBe('26.2')
+    expect(fmtGBps(3.2768)).toBe('3.28')
+  })
+
+  it('returns the em-dash placeholder for non-finite values', () => {
+    expect(fmtGbps(Number.NaN)).toBe('—')
+    expect(fmtGBps(Number.POSITIVE_INFINITY)).toBe('—')
   })
 })
 

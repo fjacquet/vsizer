@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Replication bandwidth estimate** (ADR-0021): for Live Optics exports whose
+  `Summary` sheet carries cluster-level I/O figures, the overview (all clusters) slide
+  gets a factual block, one line per file, with the peak and 95th-percentile write bandwidth (IOPS × average write size,
+  all I/O counted as writes) and the daily average, each in Gb/s and GB/s, for sizing
+  a PowerStore Metro Volume inter-site link.
+
 ### Security
 
 - **CSP `<meta>` for the GitHub Pages build** (ADR-0020): same

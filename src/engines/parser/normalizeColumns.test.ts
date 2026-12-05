@@ -4,6 +4,59 @@ import { normalizeWorkbook, parseDataset } from './normalizeColumns'
 import { parseXlsx } from './parseXlsx'
 
 describe('normalizeWorkbook', () => {
+  it('exposes replication inputs for a modern Live Optics workbook with a Summary sheet', () => {
+    const wb = parseXlsx(
+      buildXlsxBuffer({
+        VMs: [
+          ['VM Name', 'Power State', 'Virtual CPU', 'Provisioned Memory (MiB)', 'Cluster'],
+          ['vm-1', 'poweredOn', 4, 16384, 'CL_MOD'],
+        ],
+        'ESX Hosts': [
+          ['Host Name', 'Cluster', 'CPU Cores', 'CPU Clock Speed (GHz)', 'Memory (KiB)'],
+          ['esx-1', 'CL_MOD', 20, 2.5, 199_883_280],
+        ],
+        Summary: [
+          ['IOPS Peak', 100000],
+          ['IOPS 95th Percentile', 25000],
+          ['Avg Write IO Size (KiB)', 32],
+          ['Avg Daily Write (MiB)', 86400],
+        ],
+      }),
+    )
+    const out = normalizeWorkbook(wb)
+    expect(out.source).toBe('liveoptics')
+    expect(out.replication).toEqual({
+      peakIops: 100000,
+      p95Iops: 25000,
+      avgWriteIoKiB: 32,
+      dailyWriteMiB: 86400,
+      start: null,
+      end: null,
+    })
+  })
+
+  it('has no replication inputs for RVTools, even if a Summary sheet exists', () => {
+    const wb = parseXlsx(
+      buildXlsxBuffer({
+        vInfo: [
+          ['VM', 'Powerstate', 'Cluster', 'CPUs', 'Memory'],
+          ['vm-1', 'poweredOn', 'CL_1', 4, 8192],
+        ],
+        vHost: [
+          ['Host', 'Cluster', '# Cores', 'Speed', '# CPU usage %', '# Mem usage %'],
+          ['esx-01', 'CL_1', 24, 2400, 30, 28],
+        ],
+        Summary: [
+          ['IOPS Peak', 100000],
+          ['IOPS 95th Percentile', 25000],
+          ['Avg Write IO Size (KiB)', 32],
+          ['Avg Daily Write (MiB)', 86400],
+        ],
+      }),
+    )
+    expect(normalizeWorkbook(wb).replication).toBeUndefined()
+  })
+
   it('routes an RVTools workbook through the RVTools adapter', () => {
     const wb = parseXlsx(
       buildXlsxBuffer({

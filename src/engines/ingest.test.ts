@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRvToolsXlsx, buildXlsxBuffer } from '../test/fixtures/buildXlsx'
+import { buildLiveOpticsXlsx, buildRvToolsXlsx, buildXlsxBuffer } from '../test/fixtures/buildXlsx'
 import { ingestDataset } from './ingest'
 
 const rvtools = (): ArrayBuffer =>
@@ -15,6 +15,39 @@ const rvtools = (): ArrayBuffer =>
   })
 
 describe('ingestDataset', () => {
+  it('collects replication inputs per Live Optics file, keeping file names', () => {
+    const res = ingestDataset([{ name: 'lo.xlsx', bytes: buildLiveOpticsXlsx() }])
+    expect(res.replication).toEqual([
+      {
+        file: 'lo.xlsx',
+        inputs: {
+          peakIops: 100000,
+          p95Iops: 25000,
+          avgWriteIoKiB: 32,
+          dailyWriteMiB: 86400,
+          start: '2026-12-03T17:01:00.000+01:00',
+          end: '2026-12-04T17:01:00.000+01:00',
+        },
+      },
+    ])
+  })
+
+  it('has no replication entries for RVTools or a Live Optics file without Summary', () => {
+    expect(ingestDataset([{ name: 'rv.xlsx', bytes: rvtools() }]).replication).toEqual([])
+    expect(
+      ingestDataset([{ name: 'lo.xlsx', bytes: buildLiveOpticsXlsx(null) }]).replication,
+    ).toEqual([])
+  })
+
+  it('keeps one row per Live Optics file and skips RVTools files (no total)', () => {
+    const res = ingestDataset([
+      { name: 'a.xlsx', bytes: buildLiveOpticsXlsx() },
+      { name: 'rv.xlsx', bytes: rvtools() },
+      { name: 'b.xlsx', bytes: buildLiveOpticsXlsx() },
+    ])
+    expect(res.replication.map((r) => r.file)).toEqual(['a.xlsx', 'b.xlsx'])
+  })
+
   it('produces aggregates + globals from one RVTools workbook', () => {
     const res = ingestDataset([{ name: 'estate.xlsx', bytes: rvtools() }])
     expect(res.source).toBe('rvtools')

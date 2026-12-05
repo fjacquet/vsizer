@@ -1,5 +1,6 @@
-import type { VHostRow, VInfoRow } from '../../types'
+import type { ReplicationInputs, VHostRow, VInfoRow } from '../../types'
 import { adaptLiveOptics } from './adapters/liveoptics'
+import { readReplicationInputs } from './adapters/liveopticsSummary'
 import { adaptRvtools } from './adapters/rvtools'
 import { detectSource, type SourceFormat } from './detectSource'
 import { type ParsedWorkbook, parseXlsx } from './parseXlsx'
@@ -19,6 +20,9 @@ export interface ParsedDataset {
   /** Per-row validation errors. Use sparingly: V1 surfaces a count, not a
    *  drilldown, so the file remains usable even with a few bad rows. */
   errors: Array<{ sheet: 'vinfo' | 'vhost'; index: number; message: string }>
+  /** Live Optics `Summary` I/O figures (ADR-0021); undefined for RVTools
+   *  and for exports without a usable `Summary` sheet. */
+  replication?: ReplicationInputs
 }
 
 const validate = <T>(
@@ -71,6 +75,7 @@ export const normalizeWorkbook = (workbook: ParsedWorkbook): ParsedDataset => {
     vinfo: bucketed.vinfo,
     vhost: bucketed.vhost,
     errors: [...vinfo.errors, ...vhost.errors],
+    ...(source === 'liveoptics' ? { replication: readReplicationInputs(workbook) } : {}),
   }
 }
 

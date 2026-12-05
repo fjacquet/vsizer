@@ -1,5 +1,6 @@
+import { unzipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
-import type { ClusterAggregate, GlobalSummary, VHostRow } from '../../../types'
+import type { ClusterAggregate, GlobalSummary, ReplicationInputs, VHostRow } from '../../../types'
 import type { TopReadinessVm } from '../../aggregation/vinfoMerge'
 import { buildPptx, type PptxStrings } from './builder'
 
@@ -171,7 +172,27 @@ const strings: PptxStrings = {
     legendReference: 'Référence VMware :',
     footer: 'Source : test-fixture.xlsx — vInfo (Overall Cpu Readiness)',
   },
+  replication: {
+    title: 'Estimation de la bande passante de réplication',
+    labels: { peak: 'Pic', p95: '95e perc.', average: 'Moy. jour' },
+    window: ({ start, end }) => `Fenêtre : ${start} → ${end}`,
+    assumptionAllWrites: 'Tout l’I/O compté en écriture',
+    rttNote: 'Metro Volume : latence ≤ 5 ms (à confirmer pour PowerStoreOS 5.2)',
+  },
 }
+
+const replicationInputs: ReplicationInputs = {
+  peakIops: 100000,
+  p95Iops: 25000,
+  avgWriteIoKiB: 32,
+  dailyWriteMiB: 86_400_000,
+  start: '2026-12-03T17:01:00.000+01:00',
+  end: '2026-12-04T17:01:00.000+01:00',
+}
+
+const slideCount = (deck: ArrayBuffer): number =>
+  Object.keys(unzipSync(new Uint8Array(deck))).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+    .length
 
 describe('buildPptx', () => {
   it('produces an ArrayBuffer that looks like a ZIP file (PPTX is a ZIP)', async () => {
@@ -293,5 +314,46 @@ describe('buildPptx', () => {
       strings,
     })
     expect(out).toBeInstanceOf(ArrayBuffer)
+  })
+
+  describe('replication block on the overview slide (ADR-0021)', () => {
+    const base = {
+      globals: { ...globals, clusterCount: 1 },
+      clusters: [makeAggregate({ cluster: 'CL_A' })],
+      vhost: [host({ cluster: 'CL_A' })],
+      topReadinessByCluster: new Map<string, ReadonlyArray<TopReadinessVm>>(),
+      strings,
+    }
+    const overviewText = (deck: ArrayBuffer): string =>
+      new TextDecoder().decode(unzipSync(new Uint8Array(deck))['ppt/slides/slide2.xml'])
+
+    it('does not add a slide', async () => {
+      const without = slideCount(await buildPptx({ ...base, replication: [] }))
+      const withOne = slideCount(
+        await buildPptx({ ...base, replication: [{ file: 'lo.xlsx', inputs: replicationInputs }] }),
+      )
+      expect(withOne).toBe(without)
+    })
+
+    it('draws the figures in Gb/s and GB/s on the overview slide only when present', async () => {
+      const text = overviewText(
+        await buildPptx({ ...base, replication: [{ file: 'lo.xlsx', inputs: replicationInputs }] }),
+      )
+      for (const expected of ['lo.xlsx', '26.2 Gb/s', '3.28 GB/s', '6.6 Gb/s', '8.4 Gb/s', '5.2']) {
+        expect(text).toContain(expected)
+      }
+      const absent = overviewText(await buildPptx(base))
+      expect(absent).not.toContain('Gb/s')
+    })
+
+    it('draws one line per file, at most 4, even without a collection window', async () => {
+      const files = Array.from({ length: 6 }, (_, i) => ({
+        file: `lo-${i}.xlsx`,
+        inputs: { ...replicationInputs, start: null, end: null },
+      }))
+      const text = overviewText(await buildPptx({ ...base, replication: files }))
+      expect(text).toContain('lo-3.xlsx')
+      expect(text).not.toContain('lo-4.xlsx')
+    })
   })
 })

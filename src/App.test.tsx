@@ -93,6 +93,7 @@ describe('App shell', () => {
         },
       },
       globals: sampleGlobals,
+      replication: [],
     })
 
     render(<App />)

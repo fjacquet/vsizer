@@ -1,6 +1,7 @@
 import type PptxGenJS from 'pptxgenjs'
 import type { ClusterAggregate } from '../../../../types'
-import { fmtGhzPptx, fmtMemMb, fmtPctWhole } from '../format'
+import type { ReplicationEstimate } from '../../../aggregation/replication'
+import { fmtGBps, fmtGbps, fmtGhzPptx, fmtMemMb, fmtPctWhole } from '../format'
 import { drawProgressBar } from '../primitives/progressBar'
 import { FONT, SLIDE_H, SLIDE_W, THEME } from '../theme'
 
@@ -31,6 +32,39 @@ export interface OverviewSlideStrings {
   }
 }
 
+/** One Live Optics file's estimate plus its collection window (ADR-0021). */
+export interface ReplicationRow {
+  file: string
+  estimate: ReplicationEstimate
+  start: string | null
+  end: string | null
+}
+
+/** Strings for the replication bandwidth block drawn on the overview slide. */
+export interface ReplicationBlockStrings {
+  title: string
+  labels: { peak: string; p95: string; average: string }
+  /** "Collection window: {start} → {end}", appended to the file name. */
+  window: (vars: { start: string; end: string }) => string
+  /** States that all I/O is counted as writes at the average write size. */
+  assumptionAllWrites: string
+  /** Metro Volume round-trip latency reminder, with the PowerStoreOS 5.2 caveat. */
+  rttNote: string
+}
+
+/** The overview slide draws the replication block for at most this many files. */
+// shortcut: 4-file cap, add pagination if a real estate needs more
+const REPLICATION_MAX_ROWS = 4
+const REPLICATION_LINE_H = 0.24
+
+const shortStamp = (iso: string): string => iso.slice(0, 16).replace('T', ' ')
+
+const bandwidthText = (e: ReplicationEstimate, l: ReplicationBlockStrings['labels']): string => {
+  const one = (label: string, b: ReplicationEstimate['peak']): string =>
+    `${label} ${fmtGbps(b.gbps)} Gb/s · ${fmtGBps(b.gBps)} GB/s`
+  return [one(l.peak, e.peak), one(l.p95, e.p95), one(l.average, e.average)].join('   |   ')
+}
+
 /**
  * Single-page overview: one row per cluster, stacked CPU + RAM bars with
  * peak markers, plus a "GHz disponibles" column. No editorial language —
@@ -41,6 +75,7 @@ export const addOverviewSlide = (
   pptx: PptxGenJS,
   clusters: readonly ClusterAggregate[],
   strings: OverviewSlideStrings,
+  replication?: { rows: ReadonlyArray<ReplicationRow>; strings: ReplicationBlockStrings },
 ): void => {
   const slide = pptx.addSlide()
 
@@ -90,8 +125,12 @@ export const addOverviewSlide = (
   })
 
   // Layout grid (matches the Python reference geometry)
+  const replicationRows = (replication?.rows ?? []).slice(0, REPLICATION_MAX_ROWS)
+  // Title line + one line per file + two note lines + padding (ADR-0021); rows shrink to fit.
+  const replicationH =
+    replicationRows.length === 0 ? 0 : 0.2 + replicationRows.length * REPLICATION_LINE_H + 0.4 + 0.1
   const top = 1.25
-  const bottomPad = 0.5
+  const bottomPad = 0.5 + replicationH
   const rowH = clusters.length === 0 ? 0 : (SLIDE_H - top - bottomPad) / clusters.length
 
   const nameX = 0.45
@@ -299,6 +338,71 @@ export const addOverviewSlide = (
       margin: 0,
     })
   })
+
+  if (replication && replicationRows.length > 0) {
+    const r = replication.strings
+    const y0 = SLIDE_H - 0.5 - replicationH + 0.08
+    slide.addText(r.title, {
+      x: 0.45,
+      y: y0,
+      w: 12,
+      h: 0.2,
+      fontFace: FONT,
+      fontSize: 8,
+      bold: true,
+      color: THEME.gold,
+      valign: 'top',
+      margin: 0,
+    })
+    replicationRows.forEach((row, i) => {
+      const y = y0 + 0.2 + i * REPLICATION_LINE_H
+      const window =
+        row.start != null && row.end != null
+          ? ` ${r.window({ start: shortStamp(row.start), end: shortStamp(row.end) })}`
+          : ''
+      slide.addText(
+        [
+          { text: row.file, options: { bold: true, color: THEME.darkText } },
+          { text: window, options: { color: THEME.grey } },
+        ],
+        {
+          x: 0.45,
+          y,
+          w: 5.2,
+          h: REPLICATION_LINE_H,
+          fontFace: FONT,
+          fontSize: 8,
+          valign: 'middle',
+          margin: 0,
+        },
+      )
+      slide.addText(bandwidthText(row.estimate, r.labels), {
+        x: 5.7,
+        y,
+        w: 7.2,
+        h: REPLICATION_LINE_H,
+        fontFace: FONT,
+        fontSize: 9,
+        color: THEME.darkText,
+        valign: 'middle',
+        margin: 0,
+      })
+    })
+    const notesY = y0 + 0.2 + replicationRows.length * REPLICATION_LINE_H
+    for (const [i, note] of [r.assumptionAllWrites, r.rttNote].entries()) {
+      slide.addText(note, {
+        x: 0.45,
+        y: notesY + i * 0.2,
+        w: 12.4,
+        h: 0.2,
+        fontFace: FONT,
+        fontSize: 7,
+        color: THEME.grey,
+        valign: 'middle',
+        margin: 0,
+      })
+    }
+  }
 
   // Legend footer
   const legendY = SLIDE_H - 0.35

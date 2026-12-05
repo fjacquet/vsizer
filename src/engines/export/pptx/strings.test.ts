@@ -10,4 +10,28 @@ describe('buildPptxStrings', () => {
     expect(s.deckTitle.length).toBeGreaterThan(0)
     expect(typeof s.title.title).toBe('string')
   })
+
+  it('translates the replication slide strings in FR and EN', () => {
+    const fr = buildPptxStrings(
+      createPptxT('fr'),
+      'lo.xlsx',
+      '2026-12-05',
+      'liveoptics',
+    ).replication
+    const en = buildPptxStrings(
+      createPptxT('en'),
+      'lo.xlsx',
+      '2026-12-05',
+      'liveoptics',
+    ).replication
+    expect(fr.title.length).toBeGreaterThan(0)
+    expect(en.title.length).toBeGreaterThan(0)
+    expect(fr.title).not.toBe(en.title)
+    for (const s of [fr, en]) {
+      expect(s.rttNote).toContain('5 ms')
+      expect(s.rttNote).toContain('5.2')
+      expect(s.labels.peak.length).toBeGreaterThan(0)
+      expect(s.window({ start: 'S', end: 'E' })).toMatch(/S.*E/)
+    }
+  })
 })

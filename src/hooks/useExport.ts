@@ -54,6 +54,7 @@ export function useExport(): {
   const globals = useDatasetStore((s) => s.globals)
   const vinfo = useDatasetStore((s) => s.vinfo)
   const vhost = useDatasetStore((s) => s.vhost)
+  const replication = useDatasetStore((s) => s.replication)
   const selectedClusters = useDatasetStore((s) => s.selectedClusters)
 
   const [isExporting, setIsExporting] = useState(false)
@@ -80,7 +81,7 @@ export function useExport(): {
     setIsExporting(true)
     try {
       const input = assembleBuildPptxInput(
-        { globals, aggregates, vhost, vinfo },
+        { globals, aggregates, vhost, vinfo, replication },
         strings,
         selectedClusters,
       )
@@ -93,7 +94,18 @@ export function useExport(): {
     } finally {
       setIsExporting(false)
     }
-  }, [aggregates, canExport, globals, selectedClusters, sourceFile, strings, t, vhost, vinfo])
+  }, [
+    aggregates,
+    canExport,
+    globals,
+    replication,
+    selectedClusters,
+    sourceFile,
+    strings,
+    t,
+    vhost,
+    vinfo,
+  ])
 
   return { canExport, isExporting, exportPptx }
 }

@@ -32,6 +32,12 @@ export const fmtGhzPptx = (ghz: number): string =>
 export const fmtMhzPptx = (mhz: number): string =>
   Number.isFinite(mhz) ? `${groupThousands(mhz)} MHz` : '— MHz'
 
+/** Format a bandwidth in Gb/s with one decimal (number only; the slide adds the unit). */
+export const fmtGbps = (gbps: number): string => (Number.isFinite(gbps) ? gbps.toFixed(1) : '—')
+
+/** Format a bandwidth in GB/s with two decimals (number only; the slide adds the unit). */
+export const fmtGBps = (gBps: number): string => (Number.isFinite(gBps) ? gBps.toFixed(2) : '—')
+
 /** Format a 0..1 ratio as a percent with no decimals (`"23%"`). */
 export const fmtPctWhole = (ratio: number): string =>
   Number.isFinite(ratio) ? `${Math.round(ratio * 100)}%` : '—'

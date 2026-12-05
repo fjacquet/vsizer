@@ -81,5 +81,16 @@
     },
     "legendReference": "VMware reference:",
     "footer": "Source: {{file}} — vInfo (Overall Cpu Readiness)"
+  },
+  "replication": {
+    "title": "Replication bandwidth estimate",
+    "labels": {
+      "peak": "Peak",
+      "p95": "95th pct",
+      "average": "Daily avg"
+    },
+    "window": "Collection window: {{start}} → {{end}}",
+    "assumptionAllWrites": "Peak and 95th percentile assume every I/O is a write and the average write size applied at peak: may under-estimate if peak I/Os are larger",
+    "rttNote": "PowerStore Metro Volume: round-trip latency ≤ 5 ms (to confirm for PowerStoreOS 5.2)"
   }
 }

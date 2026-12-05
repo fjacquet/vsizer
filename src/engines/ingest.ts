@@ -1,4 +1,11 @@
-import type { ClusterAggregate, GlobalSummary, SourceFile, VHostRow, VInfoRow } from '../types'
+import type {
+  ClusterAggregate,
+  GlobalSummary,
+  SourceFile,
+  SourceReplication,
+  VHostRow,
+  VInfoRow,
+} from '../types'
 import { aggregateClusters } from './aggregation/aggregateClusters'
 import { aggregateGlobals } from './aggregation/globals'
 import type { SourceFormat } from './parser/detectSource'
@@ -30,6 +37,9 @@ export interface IngestResult {
   globals: GlobalSummary
   parseErrors: Array<{ file: string; sheet: 'vinfo' | 'vhost'; index: number; message: string }>
   failedFiles: Array<{ file: string; kind: 'zip' | 'unknown'; message: string }>
+  /** One entry per Live Optics file whose `Summary` yielded replication inputs
+   *  (ADR-0021). Never totalled: peaks are not additive across files. */
+  replication: SourceReplication[]
 }
 
 export function ingestDataset(
@@ -40,6 +50,7 @@ export function ingestDataset(
   const sources: SourceFile[] = []
   const parseErrors: IngestResult['parseErrors'] = []
   const failedFiles: IngestResult['failedFiles'] = []
+  const replication: SourceReplication[] = []
 
   for (const file of files) {
     try {
@@ -50,6 +61,7 @@ export function ingestDataset(
         continue
       }
       perFile.push({ filename: file.name, vinfo: parsed.vinfo, vhost: parsed.vhost })
+      if (parsed.replication) replication.push({ file: file.name, inputs: parsed.replication })
       sources.push({
         name: file.name,
         size: file.size ?? 0,
@@ -95,5 +107,6 @@ export function ingestDataset(
     globals: aggregateGlobals(clusters),
     parseErrors,
     failedFiles,
+    replication,
   }
 }

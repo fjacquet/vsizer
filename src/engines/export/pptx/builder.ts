@@ -1,9 +1,14 @@
 import PptxGenJS from 'pptxgenjs'
-import type { ClusterAggregate, GlobalSummary, VHostRow } from '../../../types'
+import type { ClusterAggregate, GlobalSummary, SourceReplication, VHostRow } from '../../../types'
+import { estimateReplicationBandwidth } from '../../aggregation/replication'
 import type { TopReadinessVm } from '../../aggregation/vinfoMerge'
 import { addClusterSlide, type ClusterSlideStrings } from './slides/clusterSlide'
 import { addContentionAnnexSlide, type ContentionAnnexStrings } from './slides/contentionAnnex'
-import { addOverviewSlide, type OverviewSlideStrings } from './slides/overviewSlide'
+import {
+  addOverviewSlide,
+  type OverviewSlideStrings,
+  type ReplicationBlockStrings,
+} from './slides/overviewSlide'
 import { addTitleSlide, type TitleSlideStrings } from './slides/titleSlide'
 
 /**
@@ -32,6 +37,9 @@ export interface BuildPptxInput {
    *  Empty / absent → no annex slide is appended for that cluster.
    *  See ADR-0012 §4. */
   topReadinessByCluster: ReadonlyMap<string, ReadonlyArray<TopReadinessVm>>
+  /** Live Optics `Summary` I/O figures per source file; empty / absent → no
+   *  replication slide (ADR-0021). */
+  replication?: ReadonlyArray<SourceReplication>
   /** All translated strings. Keep them in `pptx` namespace JSON files. */
   strings: PptxStrings
 }
@@ -43,6 +51,8 @@ export interface PptxStrings {
   cluster: ClusterSlideStrings
   /** Strings for the conditional CPU Ready annex slide (ADR-0012). */
   contention: ContentionAnnexStrings
+  /** Strings for the conditional replication block on the overview slide (ADR-0021). */
+  replication: ReplicationBlockStrings
 }
 
 /**
@@ -80,7 +90,15 @@ export const buildPptx = async (input: BuildPptxInput): Promise<ArrayBuffer> => 
   pptx.title = input.strings.deckTitle
 
   addTitleSlide(pptx, input.globals, input.strings.title)
-  addOverviewSlide(pptx, input.clusters, input.strings.overview)
+  addOverviewSlide(pptx, input.clusters, input.strings.overview, {
+    rows: (input.replication ?? []).map(({ file, inputs }) => ({
+      file,
+      estimate: estimateReplicationBandwidth(inputs),
+      start: inputs.start,
+      end: inputs.end,
+    })),
+    strings: input.strings.replication,
+  })
   for (const cluster of input.clusters) {
     const facts = factsForCluster(cluster, input.vhost)
     addClusterSlide(

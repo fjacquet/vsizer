@@ -93,6 +93,7 @@ describe('datasetStore', () => {
       parseErrors: [{ file: 'sample.xlsx', sheet: 'vinfo', index: 7, message: 'bogus' }],
       aggregates: {},
       globals: sampleGlobals,
+      replication: [],
     })
 
     const s = useDatasetStore.getState()
@@ -122,6 +123,7 @@ describe('datasetStore', () => {
       parseErrors: [],
       aggregates: {},
       globals: sampleGlobals,
+      replication: [],
     })
 
     const s = useDatasetStore.getState()
@@ -137,6 +139,7 @@ describe('datasetStore', () => {
       parseErrors: [],
       aggregates: {},
       globals: sampleGlobals,
+      replication: [],
     })
     useDatasetStore.getState().toggleCluster('CL_DEMO_1')
     useDatasetStore.getState().toggleStretched('CL_DEMO_1')
@@ -195,6 +198,7 @@ describe('datasetStore', () => {
       parseErrors: [],
       aggregates: {},
       globals: sampleGlobals,
+      replication: [],
     })
 
     // Toggle stretched on → re-aggregation should populate aggregates with

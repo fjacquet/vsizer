@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Replication estimate on the dashboard** (ADR-0021): a panel under the overview table
+  shows the same per-file figures as the deck; the deck block now uses larger type.
+
 - **Replication bandwidth estimate** (ADR-0021): for Live Optics exports whose
   `Summary` sheet carries cluster-level I/O figures, the overview (all clusters) slide
   gets a factual block, one line per file, with the peak and 95th-percentile write bandwidth (IOPS × average write size,

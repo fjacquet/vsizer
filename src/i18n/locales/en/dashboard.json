@@ -90,5 +90,38 @@
     "title": "Partial read",
     "rowsSkipped_one": "{{count}} row skipped",
     "rowsSkipped_other": "{{count}} rows skipped"
+  },
+  "graph": {
+    "toggle": {
+      "graph": "Graph",
+      "dashboard": "Dashboard"
+    },
+    "renderer": {
+      "2d": "2D",
+      "3d": "3D"
+    },
+    "metric": {
+      "label": "VM size",
+      "vcpu": "vCPU",
+      "vram": "vRAM",
+      "storage": "Storage"
+    },
+    "layers": "Layers",
+    "clusters": "Clusters",
+    "unavailable": "Unavailable layers (no data): {{layers}}",
+    "upstream": "Upstream",
+    "downstream": "Downstream",
+    "types": {
+      "cluster": "Cluster",
+      "host": "Host",
+      "vm": "VM",
+      "datastore": "Datastore",
+      "storage": "Storage array",
+      "storageAdapter": "Storage adapter",
+      "switch": "Switch",
+      "portgroup": "Port group",
+      "vlan": "VLAN"
+    },
+    "empty": "No cluster selected."
   }
 }

@@ -13,6 +13,7 @@ import type {
   VInfoRow,
 } from '../types'
 import { emptyTopology } from '../types/topology'
+import { useViewStore } from './viewStore'
 
 /**
  * Single source of truth for the parsed dataset and the user's export
@@ -181,7 +182,10 @@ export const useDatasetStore = create<DatasetState>((set) => ({
       }
     }),
 
-  reset: () => set(emptyState()),
+  reset: () => {
+    set(emptyState())
+    useViewStore.getState().setView('dashboard')
+  },
 }))
 
 /**

@@ -90,5 +90,38 @@
     "title": "Lecture partielle",
     "rowsSkipped_one": "{{count}} ligne ignorée",
     "rowsSkipped_other": "{{count}} lignes ignorées"
+  },
+  "graph": {
+    "toggle": {
+      "graph": "Graphe",
+      "dashboard": "Tableau de bord"
+    },
+    "renderer": {
+      "2d": "2D",
+      "3d": "3D"
+    },
+    "metric": {
+      "label": "Taille des VM",
+      "vcpu": "vCPU",
+      "vram": "vRAM",
+      "storage": "Stockage"
+    },
+    "layers": "Couches",
+    "clusters": "Clusters",
+    "unavailable": "Couches indisponibles (pas de données) : {{layers}}",
+    "upstream": "Amont",
+    "downstream": "Aval",
+    "types": {
+      "cluster": "Cluster",
+      "host": "Hôte",
+      "vm": "VM",
+      "datastore": "Datastore",
+      "storage": "Baie de stockage",
+      "storageAdapter": "Adaptateur de stockage",
+      "switch": "Commutateur",
+      "portgroup": "Groupe de ports",
+      "vlan": "VLAN"
+    },
+    "empty": "Aucun cluster sélectionné."
   }
 }

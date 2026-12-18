@@ -68,3 +68,6 @@ export function nodeSize(node: GraphNode, metric: VmMetric, maxMetric: number): 
 export function layerOffset(type: GraphNodeType, spacing: number): number {
   return ((LAYER_ORDER.length - 1) / 2 - LAYER_ORDER.indexOf(type)) * spacing
 }
+
+/** Colour for nodes outside the selected node's dependency sets (rendered at low opacity). */
+export const DIM_COLOR = '#94a3b8'

@@ -122,7 +122,7 @@ Spike findings that shape the design:
 - `vDatastore` lists **every datastore of the vCenter** (245), not just the exported
   clusters'. Keep only datastores referenced by a kept VM's `vDisk` path or whose
   `Cluster name` / `Hosts` touch a kept host.
-- Templates (`vInfo.Template = True`) are excluded, as on the dashboard.
+- Templates stay in, as on the dashboard (same `vinfo` rows).
 
 VMs: exactly the `vInfo` rows the dashboard already uses (no extra filter), powered-off
 VMs drawn with reduced opacity *(builder's call: graph counts match the dashboard)*.
@@ -138,9 +138,8 @@ traversal; the chain always ends at VMs):
 - portgroup → host for VMkernel port groups (vSAN, vMotion, management): selecting the vSAN
   VLAN shows every host and, through them, every VM that depends on it
 
-Test fixture: an **anonymised**, trimmed copy of one export (names, IPs, MACs, WWNs, NAA
-ids replaced consistently so links survive). The raw exports never get committed; the user
-reviews the anonymised file before commit.
+Tests use synthetic workbooks built with `buildXlsxBuffer` and the verified RVTools
+headers; no real export is committed.
 Parsing follows the existing pattern: `findSheet` + `mapColumns` in
 `engines/parser/adapters/rvtools.ts`, Zod schemas in `schemas.ts`.
 

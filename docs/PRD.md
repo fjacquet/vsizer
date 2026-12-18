@@ -126,6 +126,10 @@ the 2026-05-14 update on the `'none'` → `'self'` relaxation.
   green < 40 % · orange 40–70 % · red ≥ 70 %.
 - A per-cluster checkbox in the sidebar lets the user toggle inclusion in the export.
   Default is "all included".
+- A **dependency graph view** (ADR-0022), opened from the header, shows the estate as an
+  interactive 2D/3D graph (cluster, host, VM, datastore, storage, switch, port group,
+  VLAN). Selecting an object highlights its upstream and downstream dependencies. It is
+  an exploration tool: nothing from it reaches the PPTX.
 
 ### 5.4 PPTX export — factual mode
 

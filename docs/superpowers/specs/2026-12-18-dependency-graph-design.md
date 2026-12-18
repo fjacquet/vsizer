@@ -188,6 +188,12 @@ counts per type in each direction (e.g. "Downstream: 42 VM"). Click empty space 
   turns them off (free force layout). Order top → bottom: VLAN, port group, VM, datastore,
   host, switch, cluster (shortest VM edges; validated in the spike). User asked for it to
   simplify navigation.
+- **Shape per node type** (user request), on top of colour, so types stay readable when
+  dimmed and for colour-blind users. 2D (canvas) / 3D (three.js geometry):
+  VM circle / sphere · host square / cube · cluster hexagon / dodecahedron ·
+  datastore cylinder / cylinder · storage (LUN) diamond / octahedron · storage adapter
+  triangle / cone · switch wide bar / flat box · port group small down-triangle /
+  tetrahedron · VLAN ring / torus. The legend shows shape + colour.
 - Hover label rendered as JSX (React escapes text).
 - Canvas background follows light/dark theme.
 - Toolbar above the canvas: 2D/3D toggle, VM-size selector, cluster filter (multi-select,

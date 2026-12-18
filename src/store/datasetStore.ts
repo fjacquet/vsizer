@@ -8,9 +8,11 @@ import type {
   GlobalSummary,
   SourceFile,
   SourceReplication,
+  Topology,
   VHostRow,
   VInfoRow,
 } from '../types'
+import { emptyTopology } from '../types/topology'
 
 /**
  * Single source of truth for the parsed dataset and the user's export
@@ -68,6 +70,9 @@ export interface DatasetState {
    *  figures only — no workbook rows — so ADR-0004 still holds. */
   replication: SourceReplication[]
 
+  /** RVTools topology rows for the dependency graph (ADR-0022). Memory-only. */
+  topology: Topology
+
   setMergedDataset(input: {
     sources: SourceFile[]
     source: SourceFormat
@@ -77,6 +82,7 @@ export interface DatasetState {
     aggregates: Record<string, ClusterAggregate>
     globals: GlobalSummary
     replication: SourceReplication[]
+    topology: Topology
   }): void
   toggleCluster(name: string): void
   /** Convenience: deselect every cluster (effectively clears the filter). */
@@ -102,6 +108,7 @@ const emptyState = (): Omit<
   aggregates: {},
   globals: null,
   replication: [],
+  topology: emptyTopology(),
 })
 
 export const useDatasetStore = create<DatasetState>((set) => ({
@@ -116,6 +123,7 @@ export const useDatasetStore = create<DatasetState>((set) => ({
     aggregates,
     globals,
     replication,
+    topology,
   }) =>
     set({
       sources,
@@ -126,6 +134,7 @@ export const useDatasetStore = create<DatasetState>((set) => ({
       aggregates,
       globals,
       replication,
+      topology,
       // New dataset → fresh selection + fresh stretched flags.
       selectedClusters: new Set<string>(),
       stretchedClusters: new Set<string>(),

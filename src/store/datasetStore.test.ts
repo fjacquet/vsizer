@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { GlobalSummary, SourceFile, VInfoRow } from '../types'
+import { emptyTopology } from '../types/topology'
 import { useDatasetStore } from './datasetStore'
 
 const sampleSource: SourceFile = {
@@ -94,6 +95,7 @@ describe('datasetStore', () => {
       aggregates: {},
       globals: sampleGlobals,
       replication: [],
+      topology: emptyTopology(),
     })
 
     const s = useDatasetStore.getState()
@@ -124,6 +126,7 @@ describe('datasetStore', () => {
       aggregates: {},
       globals: sampleGlobals,
       replication: [],
+      topology: emptyTopology(),
     })
 
     const s = useDatasetStore.getState()
@@ -140,6 +143,7 @@ describe('datasetStore', () => {
       aggregates: {},
       globals: sampleGlobals,
       replication: [],
+      topology: emptyTopology(),
     })
     useDatasetStore.getState().toggleCluster('CL_DEMO_1')
     useDatasetStore.getState().toggleStretched('CL_DEMO_1')
@@ -199,6 +203,7 @@ describe('datasetStore', () => {
       aggregates: {},
       globals: sampleGlobals,
       replication: [],
+      topology: emptyTopology(),
     })
 
     // Toggle stretched on → re-aggregation should populate aggregates with
@@ -212,5 +217,25 @@ describe('datasetStore', () => {
 
     // Globals also reflect the rollup.
     expect(useDatasetStore.getState().globals?.stretchedClusterCount).toBe(1)
+  })
+
+  it('reset clears topology', () => {
+    useDatasetStore.getState().setMergedDataset({
+      sources: [sampleSource],
+      source: 'rvtools',
+      vinfo: [sampleVm],
+      vhost: [],
+      parseErrors: [],
+      aggregates: {},
+      globals: sampleGlobals,
+      replication: [],
+      topology: {
+        ...emptyTopology(),
+        vmDisks: [{ vcenter: '', host: 'h', vmName: 'v', datastore: 'd', capacityMib: 1 }],
+      },
+    })
+    expect(useDatasetStore.getState().topology.vmDisks).toHaveLength(1)
+    useDatasetStore.getState().reset()
+    expect(useDatasetStore.getState().topology).toEqual(emptyTopology())
   })
 })

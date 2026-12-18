@@ -84,6 +84,7 @@ export function useDatasetUpload(): {
           aggregates: result.aggregates,
           globals: result.globals,
           replication: result.replication,
+          topology: result.topology,
         })
 
         const totalRowErrors = result.parseErrors.length

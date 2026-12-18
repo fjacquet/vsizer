@@ -82,13 +82,13 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': resolve(__dirname, './src'),
-      '@engines': resolve(__dirname, './src/engines'),
-      '@components': resolve(__dirname, './src/components'),
-      '@store': resolve(__dirname, './src/store'),
-      '@types': resolve(__dirname, './src/types'),
-      '@utils': resolve(__dirname, './src/utils'),
-      '@hooks': resolve(__dirname, './src/hooks'),
+      '@': resolve(import.meta.dirname, './src'),
+      '@engines': resolve(import.meta.dirname, './src/engines'),
+      '@components': resolve(import.meta.dirname, './src/components'),
+      '@store': resolve(import.meta.dirname, './src/store'),
+      '@types': resolve(import.meta.dirname, './src/types'),
+      '@utils': resolve(import.meta.dirname, './src/utils'),
+      '@hooks': resolve(import.meta.dirname, './src/hooks'),
     },
   },
   build: {

@@ -68,11 +68,11 @@ Visual reference the user liked: react-force-graph `large-graph` example
 
 ## Approaches considered
 
-| | Approach | Trade-off |
-|---|---|---|
-| A | 3D only (`react-force-graph-3d`), lazy chunk | The look the user liked; harder to read labels/chains; one dep |
-| B | 2D only (`react-force-graph-2d`, `dagMode` layers) | Lighter, readable, screenshot-friendly; not the look the user liked |
-| **C** | **2D + 3D with a toggle** | **Best of both; two deps, two renderers to keep working** |
+|       | Approach                                           | Trade-off                                                           |
+| ----- | -------------------------------------------------- | ------------------------------------------------------------------- |
+| A     | 3D only (`react-force-graph-3d`), lazy chunk       | The look the user liked; harder to read labels/chains; one dep      |
+| B     | 2D only (`react-force-graph-2d`, `dagMode` layers) | Lighter, readable, screenshot-friendly; not the look the user liked |
+| **C** | **2D + 3D with a toggle**                          | **Best of both; two deps, two renderers to keep working**           |
 
 **Picked: C** (user's choice). Both libraries share the same props API, so one data model
 and one interaction layer feed both. Each renderer is its own lazy chunk; the 3D chunk
@@ -100,18 +100,18 @@ Column names below were **verified on two real RVTools exports** (2026-11-30, on
 two vSAN clusters, 940 VMs). A throwaway spike built the graph from them: 1 154 nodes,
 3 302 links.
 
-| Layer (user's word) | Node type | RVTools source (verified columns) |
-|---|---|---|
-| cluster | `cluster` | `vInfo.Cluster` / `vHost.Cluster` (exists) |
-| compute | `host` | `vHost.Host` (exists) |
-| vm | `vm` | `vInfo.VM`, `CPUs`, `Memory` (MiB), `Provisioned MiB`, `Powerstate`, `Template` |
-| datastore | `datastore` | `vDatastore.Name`, `Type` (`VMFS`/`vsan`/…), `Cluster name`, `Hosts`; VM→datastore via `vDisk.Path` = `[ds] folder/file.vmdk` |
-| storage | `storage` | **Only for non-vSAN block datastores**: one node per LUN from `vMultiPath` (`Datastore`, `Disk`, `Vendor`, `Model`). For vSAN the datastore is provided by its cluster (`vDatastore.Cluster name`), no storage node. |
-| storage network | `storageAdapter` + vmk port groups | `vHBA` rows of type FC / iSCSI only (local controllers such as `Block SCSI` are dropped); **plus VMkernel port groups** from `vSC_VMK` (`Host`, `Port Group`, `IP Address`, `Subnet mask`) — on vSAN this is the real storage network |
-| Ethernet network | `switch` | `dvSwitch.Switch` + `Host members` (comma list); `vSwitch.Host` + `Switch` (standard switch, one node per host+switch) |
-| port group | `portgroup` | `dvPort.Port` + `Switch`; `vPort.Port Group` + `Switch` + `Host` |
-| vlan | `vlan` | `dvPort.VLAN` / `vPort.VLAN`; **one node per (switch, VLAN ID)** *(builder's call)* |
-| VM ↔ port group | edge | `vNetwork.VM`, `Network` (port group name), `Switch` |
+| Layer (user's word) | Node type                          | RVTools source (verified columns)                                                                                                                                                                                                     |
+| ------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| cluster             | `cluster`                          | `vInfo.Cluster` / `vHost.Cluster` (exists)                                                                                                                                                                                            |
+| compute             | `host`                             | `vHost.Host` (exists)                                                                                                                                                                                                                 |
+| vm                  | `vm`                               | `vInfo.VM`, `CPUs`, `Memory` (MiB), `Provisioned MiB`, `Powerstate`, `Template`                                                                                                                                                       |
+| datastore           | `datastore`                        | `vDatastore.Name`, `Type` (`VMFS`/`vsan`/…), `Cluster name`, `Hosts`; VM→datastore via `vDisk.Path` = `[ds] folder/file.vmdk`                                                                                                         |
+| storage             | `storage`                          | **Only for non-vSAN block datastores**: one node per LUN from `vMultiPath` (`Datastore`, `Disk`, `Vendor`, `Model`). For vSAN the datastore is provided by its cluster (`vDatastore.Cluster name`), no storage node.                  |
+| storage network     | `storageAdapter` + vmk port groups | `vHBA` rows of type FC / iSCSI only (local controllers such as `Block SCSI` are dropped); **plus VMkernel port groups** from `vSC_VMK` (`Host`, `Port Group`, `IP Address`, `Subnet mask`) — on vSAN this is the real storage network |
+| Ethernet network    | `switch`                           | `dvSwitch.Switch` + `Host members` (comma list); `vSwitch.Host` + `Switch` (standard switch, one node per host+switch)                                                                                                                |
+| port group          | `portgroup`                        | `dvPort.Port` + `Switch`; `vPort.Port Group` + `Switch` + `Host`                                                                                                                                                                      |
+| vlan                | `vlan`                             | `dvPort.VLAN` / `vPort.VLAN`; **one node per (switch, VLAN ID)** _(builder's call)_                                                                                                                                                   |
+| VM ↔ port group     | edge                               | `vNetwork.VM`, `Network` (port group name), `Switch`                                                                                                                                                                                  |
 
 Spike findings that shape the design:
 
@@ -125,7 +125,7 @@ Spike findings that shape the design:
 - Templates stay in, as on the dashboard (same `vinfo` rows).
 
 VMs: exactly the `vInfo` rows the dashboard already uses (no extra filter), powered-off
-VMs drawn with reduced opacity *(builder's call: graph counts match the dashboard)*.
+VMs drawn with reduced opacity _(builder's call: graph counts match the dashboard)_.
 
 Edges (undirected for drawing, but carry a **direction "provider → consumer"** for
 traversal; the chain always ends at VMs):
@@ -162,9 +162,9 @@ New rows (datastores, disks, NICs, ports…) are held in the Zustand store like
 
 Selecting node X highlights:
 
-- **upstream**: everything reachable from X following edges *against* the provider→consumer
+- **upstream**: everything reachable from X following edges _against_ the provider→consumer
   direction (what X needs), and
-- **downstream**: everything reachable *along* it (what needs X).
+- **downstream**: everything reachable _along_ it (what needs X).
 
 Never upstream-then-downstream: selecting a host must not light up its sibling hosts via
 the cluster. With the edge directions above: host ⇒ upstream {cluster, its switches, its

@@ -40,6 +40,7 @@
 ### Task 1: Decision records (doc-first)
 
 **Files:**
+
 - Create: `docs/adr/0022-dependency-graph-view.md`
 - Modify: `docs/adr/README.md` (index row), `CHANGELOG.md` (`[Unreleased] → Added`), `docs/PRD.md` (§5.3 Dashboard: new graph view paragraph), `docs/superpowers/specs/2026-12-18-dependency-graph-design.md`
 
@@ -51,11 +52,14 @@
 ### Task 2: Topology types, schemas and RVTools adapter
 
 **Files:**
+
 - Create: `src/types/topology.ts`, `src/engines/parser/adapters/rvtoolsTopology.ts`, `src/engines/parser/adapters/rvtoolsTopology.test.ts`
 - Modify: `src/types/index.ts` (re-export), `src/engines/parser/schemas.ts` (one Zod schema per row type)
 
 **Interfaces:**
+
 - Produces (in `src/types/topology.ts`, every row carries `vcenter` = `VI SDK Server`, `''` if absent):
+
 ```ts
 export interface VmDiskRow { vcenter: string; host: string; vmName: string; datastore: string; capacityMib: number }
 export interface VmNicRow { vcenter: string; host: string; vmName: string; portgroup: string; switchName: string }
@@ -68,6 +72,7 @@ export interface LunRow { vcenter: string; host: string; datastore: string; disk
 export interface Topology { vmDisks: VmDiskRow[]; vmNics: VmNicRow[]; datastores: DatastoreRow[]; portgroups: PortgroupRow[]; switches: SwitchRow[]; vmks: VmkRow[]; hbas: HbaRow[]; luns: LunRow[] }
 export const emptyTopology = (): Topology
 ```
+
 - Produces: `adaptRvtoolsTopology(workbook: ParsedWorkbook): Topology` — rows validated with the Zod schemas; invalid rows dropped silently (not counted in `parseErrors`, whose `sheet` union stays `'vinfo' | 'vhost'`).
 
 Verified source columns (RVTools 4.x, exports of 2026-11-30): `vDisk`: `VM`, `Host`, `Path`, `Capacity MiB`, `VI SDK Server`. `vNetwork`: `VM`, `Host`, `Network`, `Switch`. `vDatastore`: `Name`, `Type`, `Cluster name`, `Hosts` (comma list). `dvPort`: `Port`, `Switch`, `VLAN`. `vPort`: `Host`, `Port Group`, `Switch`, `VLAN`. `dvSwitch`: `Switch`, `Host members` (comma list). `vSwitch`: `Host`, `Switch`. `vSC_VMK`: `Host`, `Port Group`, `IP Address`, `Subnet mask`. `vHBA`: `Host`, `Device`, `Type`. `vMultiPath`: `Host`, `Datastore`, `Disk`, `Vendor`, `Model`, `Path 1`…`Path 8`. Use `findSheet` + `mapColumns` + `readString`/`readNumber` as in `rvtools.ts`; `Vendor`/`Model` are space-padded, trim them.
@@ -89,10 +94,12 @@ Verified source columns (RVTools 4.x, exports of 2026-11-30): `vDisk`: `VM`, `Ho
 ### Task 3: Topology through ingest and store
 
 **Files:**
+
 - Modify: `src/engines/parser/normalizeColumns.ts` (`ParsedDataset.topology: Topology`; RVTools → `adaptRvtoolsTopology(workbook)`, other sources → `emptyTopology()`), `src/engines/ingest.ts` (`IngestResult.topology`: per-array concat across files), `src/store/datasetStore.ts` (`topology` field, `setMergedDataset` input, `emptyState`), `src/hooks/useDatasetUpload.ts` (pass `result.topology`)
 - Test: `src/engines/ingest.test.ts`, `src/store/datasetStore.test.ts` (extend existing files)
 
 **Interfaces:**
+
 - Consumes: `Topology`, `emptyTopology`, `adaptRvtoolsTopology` (Task 2).
 - Produces: `IngestResult.topology: Topology`; `useDatasetStore.getState().topology: Topology`.
 
@@ -105,17 +112,48 @@ Verified source columns (RVTools 4.x, exports of 2026-11-30): `vDisk`: `VM`, `Ho
 ### Task 4: buildGraph
 
 **Files:**
+
 - Create: `src/engines/graph/types.ts`, `src/engines/graph/buildGraph.ts`, `src/engines/graph/buildGraph.test.ts`
 
 **Interfaces:**
+
 - Consumes: `VInfoRow`, `VHostRow`, `Topology`.
 - Produces:
+
 ```ts
-export type GraphNodeType = 'cluster' | 'host' | 'vm' | 'datastore' | 'storage' | 'storageAdapter' | 'switch' | 'portgroup' | 'vlan'
-export interface GraphNode { id: string; type: GraphNodeType; name: string; cluster?: string; vcpu?: number; vramGiB?: number; diskGiB?: number; poweredOn?: boolean }
-export interface GraphLink { source: string; target: string } // provider -> consumer
-export interface DependencyGraph { nodes: GraphNode[]; links: GraphLink[] }
-export function buildGraph(input: { vinfo: VInfoRow[]; vhost: VHostRow[]; topology: Topology }): DependencyGraph
+export type GraphNodeType =
+  | 'cluster'
+  | 'host'
+  | 'vm'
+  | 'datastore'
+  | 'storage'
+  | 'storageAdapter'
+  | 'switch'
+  | 'portgroup'
+  | 'vlan'
+export interface GraphNode {
+  id: string
+  type: GraphNodeType
+  name: string
+  cluster?: string
+  vcpu?: number
+  vramGiB?: number
+  diskGiB?: number
+  poweredOn?: boolean
+}
+export interface GraphLink {
+  source: string
+  target: string
+} // provider -> consumer
+export interface DependencyGraph {
+  nodes: GraphNode[]
+  links: GraphLink[]
+}
+export function buildGraph(input: {
+  vinfo: VInfoRow[]
+  vhost: VHostRow[]
+  topology: Topology
+}): DependencyGraph
 ```
 
 ID scheme (fixed, other tasks rely on it): `cluster:<cluster>`, `host:<host>`, `vm:<host>|<vmName>`, `ds:<vc>|<name>`, `lun:<vc>|<disk>`, `hba:<vc>|<host>|<device>`, `sw:<vc>|<name>` (distributed) or `sw:<vc>|<host>|<name>` (standard), `pg:<vc>|<switchId>|<name>`, `vlan:<vc>|<switchId>|<vlan>`. Only compute nodes (`cluster`, `host`, `vm`) carry `cluster`. VM `diskGiB` = sum of that VM's `vmDisks.capacityMib` / 1024 (0 when none). `vramGiB` = `vramMb / 1024`.
@@ -140,11 +178,14 @@ Edges: cluster→host (from `vhost` and `vinfo`), host→vm, cluster→ds when `
 ### Task 5: Dependencies, cluster filter, visual constants, escapeHtml
 
 **Files:**
+
 - Create: `src/engines/graph/dependencies.ts`, `src/engines/graph/filter.ts`, `src/engines/graph/visual.ts`, `src/utils/escapeHtml.ts`, each with a `.test.ts`
 
 **Interfaces:**
+
 - Consumes: `DependencyGraph`, `GraphNode`, `GraphNodeType` (Task 4).
 - Produces:
+
 ```ts
 export function dependencies(graph: DependencyGraph, id: string): { upstream: Set<string>; downstream: Set<string> } // excludes id itself
 export function filterByClusters(graph: DependencyGraph, clusters: ReadonlySet<string>): DependencyGraph
@@ -157,6 +198,7 @@ export function escapeHtml(s: string): string // & < > " '
 export type NodeShape = 'circle' | 'square' | 'hexagon' | 'cylinder' | 'diamond' | 'triangle' | 'bar' | 'triangleDown' | 'ring'
 export const NODE_SHAPES: Record<GraphNodeType, NodeShape> // vm circle, host square, cluster hexagon, datastore cylinder, storage diamond, storageAdapter triangle, switch bar, portgroup triangleDown, vlan ring
 ```
+
 `filterByClusters`: keep compute nodes whose `cluster` is in the set, then add every non-compute node in the **upstream** set of any kept node (only through non-compute nodes); keep links whose two ends are kept.
 
 - [ ] **Step 1: Write the failing tests**:
@@ -176,6 +218,7 @@ export const NODE_SHAPES: Record<GraphNodeType, NodeShape> // vm circle, host sq
 ### Task 6: Dependencies and bundle wiring
 
 **Files:**
+
 - Modify: `package.json`, `package-lock.json`, `vite.config.ts`
 
 - [ ] **Step 1: Install** `npm install react-force-graph-2d react-force-graph-3d`. Check with Context7 (`/vasturiano/react-force-graph`) that the installed versions accept React 19 as a peer, and note how `nodeLabel` renders (HTML string vs React element).
@@ -187,10 +230,12 @@ export const NODE_SHAPES: Record<GraphNodeType, NodeShape> // vm circle, host sq
 ### Task 7: Graph view UI
 
 **Files:**
+
 - Create: `src/components/graph/GraphView.tsx`, `src/components/graph/Graph2D.tsx`, `src/components/graph/Graph3D.tsx`, `src/components/graph/GraphView.test.tsx`, `src/store/viewStore.ts`
 - Modify: `src/components/layout/Header.tsx` (toggle button), `src/components/layout/Cockpit.tsx` (main pane switches on `view`), `src/store/datasetStore.ts` (`reset` also sets `view` back to `'dashboard'` via `useViewStore.getState()`), `src/i18n/locales/en/dashboard.json`, `src/i18n/locales/fr/dashboard.json`
 
 **Interfaces:**
+
 - Consumes: `buildGraph`, `dependencies`, `filterByClusters`, `NODE_COLORS`, `LAYER_ORDER`, `nodeSize`, `layerOffset`, `VmMetric`, `escapeHtml`; store `vinfo`, `vhost`, `topology`, `aggregates`.
 - Produces: `useViewStore` with `view: 'dashboard' | 'graph'`, `setView(view)`. `Graph2D` and `Graph3D` share one props type: `{ data: DependencyGraph; width: number; height: number; dark: boolean; nodeColor: (n: GraphNode) => string; nodeVal: (n: GraphNode) => number; nodeLabel: (n: GraphNode) => string; onNodeClick: (n: GraphNode | null) => void }`; each is a default export loaded with `React.lazy`.
 

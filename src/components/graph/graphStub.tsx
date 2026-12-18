@@ -1,6 +1,10 @@
 import type { GraphProps } from './GraphView'
 
+/** Accessors received per render, so tests can assert identity stability. */
+export const seenAccessors: GraphProps['nodeLabel'][] = []
+
 function Stub({ kind, data, dark, nodeLabel, onNodeClick }: GraphProps & { kind: string }) {
+  seenAccessors.push(nodeLabel)
   return (
     <div data-testid={`stub-${kind}`} data-dark={String(dark)}>
       {data.nodes.map((n) => (

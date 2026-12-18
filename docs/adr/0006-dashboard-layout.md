@@ -1,6 +1,7 @@
 # ADR-0006 — Dashboard layout: two-state, single-column cards, fixed sidebar
 
 **Status**: Accepted
+**Amended by**: ADR-0022 (dashboard/graph view toggle)
 **Date**: 2026-05-09
 
 ## Context

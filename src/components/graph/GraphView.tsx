@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buildGraph } from '../../engines/graph/buildGraph'
 import { dependencies } from '../../engines/graph/dependencies'
@@ -127,21 +127,37 @@ export function GraphView() {
     [graph, layers, renderer],
   )
 
-  const nodeColor = (n: GraphNode): string => {
-    if (
-      deps &&
-      selected &&
-      n.id !== selected.id &&
-      !deps.upstream.has(n.id) &&
-      !deps.downstream.has(n.id)
-    ) {
-      return DIM_COLOR
-    }
-    return n.type === 'vm' && n.poweredOn === false ? OFF_COLOR : NODE_COLORS[n.type]
-  }
-  const nodeVal = (n: GraphNode) => nodeSize(n, metric, maxMetric)
-  const nodeLabel = (n: GraphNode) =>
-    `<b>${escapeHtml(n.name)}</b><br/>${escapeHtml(t(`graph.types.${n.type}`))}`
+  const nodeColor = useCallback(
+    (n: GraphNode): string => {
+      if (
+        deps &&
+        selected &&
+        n.id !== selected.id &&
+        !deps.upstream.has(n.id) &&
+        !deps.downstream.has(n.id)
+      ) {
+        return DIM_COLOR
+      }
+      return n.type === 'vm' && n.poweredOn === false ? OFF_COLOR : NODE_COLORS[n.type]
+    },
+    [deps, selected],
+  )
+  const nodeVal = useCallback((n: GraphNode) => nodeSize(n, metric, maxMetric), [metric, maxMetric])
+  const nodeLabel = useCallback(
+    (n: GraphNode) => {
+      let label = `<b>${escapeHtml(n.name)}</b><br/>${escapeHtml(t(`graph.types.${n.type}`))}`
+      if (n.type === 'vm') {
+        const figs = [
+          n.vcpu !== undefined && `${t('graph.metric.vcpu')} ${n.vcpu}`,
+          n.vramGiB !== undefined && `${t('graph.metric.vram')} ${Math.round(n.vramGiB)} GiB`,
+          n.diskGiB !== undefined && `${t('graph.metric.storage')} ${Math.round(n.diskGiB)} GiB`,
+        ].filter(Boolean)
+        if (figs.length) label += `<br/>${escapeHtml(figs.join(' · '))}`
+      }
+      return label
+    },
+    [t],
+  )
 
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 800, height: 600 })

@@ -57,8 +57,9 @@ Full design: `docs/superpowers/specs/2026-12-18-dependency-graph-design.md`.
   by "Recommencer". Graph state (renderer, metric, filter, selection) is component state.
 - Untrusted names reach a library that renders HTML labels: they are escaped.
 - New dependencies (`react-force-graph-2d`, `react-force-graph-3d`, `three`) must pass the
-  ADR-0016 audit gates. three.js is heavy; it loads only when the 3D view opens and is
-  precached for offline use (ADR-0018).
+  ADR-0016 audit gates. The graph chunk set (`vendor-three`, about 1.5 MB, plus
+  Graph2D/Graph3D) loads lazily on the first opening of the graph view in either renderer;
+  the dashboard path never loads it. It is precached for offline use (ADR-0018).
 - Sized for estates under ~2 000 VMs; the cluster filter narrows larger ones.
 - On clusters like the sample (vSAN, local boot devices only), storage and adapter layers
   are empty by nature, not broken.

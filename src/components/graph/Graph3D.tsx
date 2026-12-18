@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import ForceGraph3D from 'react-force-graph-3d'
 import {
   BoxGeometry,
@@ -31,28 +32,33 @@ const GEOMETRY: Record<NodeShape, (r: number) => BufferGeometry> = {
 }
 
 export default function Graph3D(p: GraphProps) {
+  const { nodeColor, nodeVal, nodeLabel, onNodeClick, dark } = p
+  const threeObject = useCallback(
+    (n: object) => {
+      const node = n as GraphNode
+      const color = nodeColor(node)
+      const dim = color === DIM_COLOR
+      const radius = Math.cbrt(nodeVal(node)) * REL_SIZE
+      return new Mesh(
+        GEOMETRY[NODE_SHAPES[node.type]](radius),
+        new MeshLambertMaterial({ color, transparent: dim, opacity: dim ? 0.25 : 1 }),
+      )
+    },
+    [nodeColor, nodeVal],
+  )
   return (
     <ForceGraph3D
       graphData={p.data}
       width={p.width}
       height={p.height}
-      backgroundColor={p.dark ? '#0f172a' : '#ffffff'}
-      linkColor={() => (p.dark ? '#475569' : '#94a3b8')}
-      nodeVal={(n) => p.nodeVal(n as GraphNode)}
+      backgroundColor={dark ? '#0f172a' : '#ffffff'}
+      linkColor={() => (dark ? '#475569' : '#94a3b8')}
+      nodeVal={(n) => nodeVal(n as GraphNode)}
       nodeRelSize={REL_SIZE}
-      nodeLabel={(n) => p.nodeLabel(n as GraphNode)}
-      nodeThreeObject={(n) => {
-        const node = n as GraphNode
-        const color = p.nodeColor(node)
-        const dim = color === DIM_COLOR
-        const radius = Math.cbrt(p.nodeVal(node)) * REL_SIZE
-        return new Mesh(
-          GEOMETRY[NODE_SHAPES[node.type]](radius),
-          new MeshLambertMaterial({ color, transparent: dim, opacity: dim ? 0.25 : 1 }),
-        )
-      }}
-      onNodeClick={(n) => p.onNodeClick(n as GraphNode)}
-      onBackgroundClick={() => p.onNodeClick(null)}
+      nodeLabel={(n) => nodeLabel(n as GraphNode)}
+      nodeThreeObject={threeObject}
+      onNodeClick={(n) => onNodeClick(n as GraphNode)}
+      onBackgroundClick={() => onNodeClick(null)}
     />
   )
 }

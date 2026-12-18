@@ -6,6 +6,7 @@ import type { VHostRow, VInfoRow } from '../../types'
 import { emptyTopology } from '../../types/topology'
 import { Header } from '../layout/Header'
 import { GraphView } from './GraphView'
+import { seenAccessors } from './graphStub'
 
 vi.mock('./Graph3D', async () => ({ default: (await import('./graphStub')).Stub3D }))
 vi.mock('./Graph2D', async () => ({ default: (await import('./graphStub')).Stub2D }))
@@ -53,10 +54,29 @@ describe('GraphView', () => {
     load(evil)
     const { container } = render(<GraphView />)
     const btn = await screen.findByRole('button', { name: evil })
-    expect(btn.getAttribute('data-label')).toContain('&lt;img')
+    const label = btn.getAttribute('data-label') ?? ''
+    expect(label).toContain('&lt;img')
+    expect(label).not.toContain('<img')
+    expect(label).toContain('vCPU 2')
+    expect(label).toContain('vRAM 4 GiB')
     fireEvent.click(btn)
     expect(within(screen.getByTestId('graph-panel')).getByText(evil)).toBeInTheDocument()
     expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('keeps accessor identity stable across an unrelated re-render', async () => {
+    seenAccessors.length = 0
+    render(<GraphView />)
+    await screen.findByRole('button', { name: 'web1' })
+    fireEvent.click(screen.getByRole('button', { name: '2D' }))
+    fireEvent.click(screen.getByRole('button', { name: '3D' }))
+    await screen.findByTestId('stub-3d')
+    const before = seenAccessors.at(-1)
+    seenAccessors.length = 0
+    act(() => document.documentElement.classList.add('dark'))
+    await waitFor(() => expect(seenAccessors.length).toBeGreaterThan(0))
+    expect(seenAccessors.at(-1)).toBe(before)
+    document.documentElement.classList.remove('dark')
   })
 
   it('follows the html dark class for the renderer dark prop', async () => {

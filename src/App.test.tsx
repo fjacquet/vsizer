@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import App, { FallbackError } from './App'
 import { useDatasetStore } from './store/datasetStore'
 import type { GlobalSummary, VInfoRow } from './types'
+import { emptyTopology } from './types/topology'
 
 const sampleVm: VInfoRow = {
   vmName: 'vm-1',
@@ -94,6 +95,7 @@ describe('App shell', () => {
       },
       globals: sampleGlobals,
       replication: [],
+      topology: emptyTopology(),
     })
 
     render(<App />)

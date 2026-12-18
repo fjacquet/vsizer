@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useExport } from '../../hooks/useExport'
 import i18n, { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../../i18n'
 import { selectHasDataset, useDatasetStore } from '../../store/datasetStore'
+import { useViewStore } from '../../store/viewStore'
 import { ThemeToggle } from '../inputs/ThemeToggle'
 
 const switchLanguage = (lang: SupportedLanguage): void => {
@@ -16,6 +17,9 @@ const switchLanguage = (lang: SupportedLanguage): void => {
  */
 export function Header() {
   const { t, i18n: i18nApi } = useTranslation('common')
+  const { t: tg } = useTranslation('dashboard')
+  const view = useViewStore((s) => s.view)
+  const setView = useViewStore((s) => s.setView)
   const reset = useDatasetStore((s) => s.reset)
   const hasFile = useDatasetStore(selectHasDataset)
   const { canExport, isExporting, exportPptx } = useExport()
@@ -56,6 +60,15 @@ export function Header() {
             })}
           </fieldset>
           <ThemeToggle />
+          {hasFile ? (
+            <button
+              type="button"
+              onClick={() => setView(view === 'graph' ? 'dashboard' : 'graph')}
+              className="rounded-md border border-slate-200 px-3 py-1.5 text-xs text-slate-700 transition-colors hover:bg-slate-100 dark:border-surface-700 dark:text-slate-200 dark:hover:bg-surface-700"
+            >
+              {tg(view === 'graph' ? 'graph.toggle.dashboard' : 'graph.toggle.graph')}
+            </button>
+          ) : null}
           {hasFile ? (
             <button
               type="button"

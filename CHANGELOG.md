@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Dependency graph view** (ADR-0022): a Graph toggle in the header opens a full-screen
+  2D/3D graph of clusters, hosts, VMs, datastores, storage, switches, port groups and
+  VLANs built from the RVTools topology tabs. Click an object to light up what it depends
+  on and what depends on it; VM size follows vCPU, vRAM or storage; cluster filter and
+  layers by object type. Web only: the deck is unchanged.
+
 - **Replication estimate on the dashboard** (ADR-0021): a panel under the overview table
   shows the same per-file figures as the deck; the deck block now uses larger type.
 

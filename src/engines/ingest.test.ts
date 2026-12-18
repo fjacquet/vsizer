@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildLiveOpticsXlsx, buildRvToolsXlsx, buildXlsxBuffer } from '../test/fixtures/buildXlsx'
+import { emptyTopology } from '../types/topology'
 import { ingestDataset } from './ingest'
 
 const rvtools = (): ArrayBuffer =>
@@ -14,7 +15,38 @@ const rvtools = (): ArrayBuffer =>
     ],
   })
 
+const rvtoolsWithDisk = (vm: string): ArrayBuffer =>
+  buildXlsxBuffer({
+    vInfo: [
+      ['VM', 'Powerstate', 'Cluster', 'CPUs', 'Memory'],
+      [vm, 'poweredOn', 'CL_1', 4, 8192],
+    ],
+    vHost: [
+      ['Host', 'Cluster', '# Cores', 'Speed', '# CPU usage %', '# Mem usage %'],
+      ['esx-01', 'CL_1', 24, 2400, 30, 28],
+    ],
+    vDisk: [
+      ['VM', 'Host', 'Path', 'Capacity MiB'],
+      [vm, 'esx-01', `[ds-${vm}] ${vm}/${vm}.vmdk`, 1024],
+    ],
+  })
+
 describe('ingestDataset', () => {
+  it('leaves topology empty for a workbook without topology tabs', () => {
+    expect(ingestDataset([{ name: 'rv.xlsx', bytes: rvtools() }]).topology).toEqual(emptyTopology())
+    expect(ingestDataset([{ name: 'lo.xlsx', bytes: buildLiveOpticsXlsx() }]).topology).toEqual(
+      emptyTopology(),
+    )
+  })
+
+  it('concatenates topology rows from two RVTools files', () => {
+    const res = ingestDataset([
+      { name: 'a.xlsx', bytes: rvtoolsWithDisk('vm-a') },
+      { name: 'b.xlsx', bytes: rvtoolsWithDisk('vm-b') },
+    ])
+    expect(res.topology.vmDisks.map((d) => d.vmName)).toEqual(['vm-a', 'vm-b'])
+  })
+
   it('collects replication inputs per Live Optics file, keeping file names', () => {
     const res = ingestDataset([{ name: 'lo.xlsx', bytes: buildLiveOpticsXlsx() }])
     expect(res.replication).toEqual([

@@ -1,7 +1,9 @@
-import type { ReplicationInputs, VHostRow, VInfoRow } from '../../types'
+import type { ReplicationInputs, Topology, VHostRow, VInfoRow } from '../../types'
+import { emptyTopology } from '../../types/topology'
 import { adaptLiveOptics } from './adapters/liveoptics'
 import { readReplicationInputs } from './adapters/liveopticsSummary'
 import { adaptRvtools } from './adapters/rvtools'
+import { adaptRvtoolsTopology } from './adapters/rvtoolsTopology'
 import { detectSource, type SourceFormat } from './detectSource'
 import { type ParsedWorkbook, parseXlsx } from './parseXlsx'
 import { VHostRowSchema, VInfoRowSchema } from './schemas'
@@ -23,6 +25,8 @@ export interface ParsedDataset {
   /** Live Optics `Summary` I/O figures (ADR-0021); undefined for RVTools
    *  and for exports without a usable `Summary` sheet. */
   replication?: ReplicationInputs
+  /** Extra RVTools tabs for the dependency graph (ADR-0022); empty otherwise. */
+  topology: Topology
 }
 
 const validate = <T>(
@@ -75,6 +79,7 @@ export const normalizeWorkbook = (workbook: ParsedWorkbook): ParsedDataset => {
     vinfo: bucketed.vinfo,
     vhost: bucketed.vhost,
     errors: [...vinfo.errors, ...vhost.errors],
+    topology: source === 'rvtools' ? adaptRvtoolsTopology(workbook) : emptyTopology(),
     ...(source === 'liveoptics' ? { replication: readReplicationInputs(workbook) } : {}),
   }
 }

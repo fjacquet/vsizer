@@ -31,3 +31,4 @@ old one and update the old one's `Status` to `Superseded by ADR-NNNN`.
 | 0019 | Strip unused curl/libcurl from the runtime image                                     | Accepted (reinforces 0013 / 0001)          |
 | 0020 | CSP `<meta>` for GitHub Pages and dependency currency                                | Accepted (reinforces 0001 / 0013)          |
 | 0021 | Replication bandwidth estimate from the Live Optics `Summary` sheet                  | Accepted (builds on 0003 / 0010)           |
+| 0022 | Interactive dependency graph view (web only)                                         | Accepted (amends 0006)                     |

@@ -3,9 +3,11 @@ import type {
   GlobalSummary,
   SourceFile,
   SourceReplication,
+  Topology,
   VHostRow,
   VInfoRow,
 } from '../types'
+import { emptyTopology } from '../types/topology'
 import { aggregateClusters } from './aggregation/aggregateClusters'
 import { aggregateGlobals } from './aggregation/globals'
 import type { SourceFormat } from './parser/detectSource'
@@ -40,6 +42,8 @@ export interface IngestResult {
   /** One entry per Live Optics file whose `Summary` yielded replication inputs
    *  (ADR-0021). Never totalled: peaks are not additive across files. */
   replication: SourceReplication[]
+  /** Topology rows concatenated across files (ADR-0022). */
+  topology: Topology
 }
 
 export function ingestDataset(
@@ -51,6 +55,7 @@ export function ingestDataset(
   const parseErrors: IngestResult['parseErrors'] = []
   const failedFiles: IngestResult['failedFiles'] = []
   const replication: SourceReplication[] = []
+  const topology = emptyTopology()
 
   for (const file of files) {
     try {
@@ -61,6 +66,8 @@ export function ingestDataset(
         continue
       }
       perFile.push({ filename: file.name, vinfo: parsed.vinfo, vhost: parsed.vhost })
+      for (const key of Object.keys(topology) as Array<keyof Topology>)
+        (topology[key] as unknown[]).push(...parsed.topology[key])
       if (parsed.replication) replication.push({ file: file.name, inputs: parsed.replication })
       sources.push({
         name: file.name,
@@ -108,5 +115,6 @@ export function ingestDataset(
     parseErrors,
     failedFiles,
     replication,
+    topology,
   }
 }

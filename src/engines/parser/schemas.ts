@@ -1,5 +1,16 @@
 import { z } from 'zod'
-import type { ReplicationInputs, VInfoRow } from '../../types'
+import type {
+  DatastoreRow,
+  HbaRow,
+  LunRow,
+  PortgroupRow,
+  ReplicationInputs,
+  SwitchRow,
+  VInfoRow,
+  VmDiskRow,
+  VmkRow,
+  VmNicRow,
+} from '../../types'
 
 /**
  * Runtime validators for the canonical row shapes. These are applied at the
@@ -130,4 +141,63 @@ export const ReplicationInputsSchema: z.ZodType<ReplicationInputs> = z.object({
   dailyWriteMiB: z.number().positive().finite(),
   start: z.string().nullable(),
   end: z.string().nullable(),
+})
+
+/** Topology row validators (ADR-0022): a row without its key names is dropped by the adapter. */
+const name = z.string().min(1)
+export const VmDiskRowSchema: z.ZodType<VmDiskRow> = z.object({
+  vcenter: z.string(),
+  host: z.string(),
+  vmName: name,
+  datastore: name,
+  capacityMib: z.number().nonnegative(),
+})
+export const VmNicRowSchema: z.ZodType<VmNicRow> = z.object({
+  vcenter: z.string(),
+  host: z.string(),
+  vmName: name,
+  portgroup: name,
+  switchName: z.string(),
+})
+export const DatastoreRowSchema: z.ZodType<DatastoreRow> = z.object({
+  vcenter: z.string(),
+  name,
+  type: z.string(),
+  clusterName: z.string(),
+  hosts: z.array(z.string()),
+})
+export const PortgroupRowSchema: z.ZodType<PortgroupRow> = z.object({
+  vcenter: z.string(),
+  name,
+  switchName: z.string(),
+  host: z.string().nullable(),
+  vlan: z.number().int().nonnegative().nullable(),
+})
+export const SwitchRowSchema: z.ZodType<SwitchRow> = z.object({
+  vcenter: z.string(),
+  name,
+  distributed: z.boolean(),
+  hosts: z.array(z.string()),
+})
+export const VmkRowSchema: z.ZodType<VmkRow> = z.object({
+  vcenter: z.string(),
+  host: name,
+  portgroup: z.string(),
+  ip: z.string(),
+  subnetMask: z.string(),
+})
+export const HbaRowSchema: z.ZodType<HbaRow> = z.object({
+  vcenter: z.string(),
+  host: name,
+  device: z.string(),
+  type: z.string(),
+})
+export const LunRowSchema: z.ZodType<LunRow> = z.object({
+  vcenter: z.string(),
+  host: name,
+  datastore: z.string(),
+  disk: z.string(),
+  vendor: z.string(),
+  model: z.string(),
+  adapters: z.array(z.string()),
 })

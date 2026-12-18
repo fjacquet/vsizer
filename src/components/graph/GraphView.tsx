@@ -14,7 +14,6 @@ import {
   nodeSize,
   type VmMetric,
 } from '../../engines/graph/visual'
-import { useTheme } from '../../hooks/useTheme'
 import { useDatasetStore } from '../../store/datasetStore'
 import { escapeHtml } from '../../utils/escapeHtml'
 
@@ -67,7 +66,13 @@ function typeCounts(ids: Set<string>, byId: Map<string, GraphNode>) {
 /** Interactive dependency graph (ADR-0022). All state is local React state; nothing persists. */
 export function GraphView() {
   const { t } = useTranslation('dashboard')
-  const dark = useTheme().resolved === 'dark'
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+  useEffect(() => {
+    const root = document.documentElement
+    const mo = new MutationObserver(() => setDark(root.classList.contains('dark')))
+    mo.observe(root, { attributes: true, attributeFilter: ['class'] })
+    return () => mo.disconnect()
+  }, [])
   const vinfo = useDatasetStore((s) => s.vinfo)
   const vhost = useDatasetStore((s) => s.vhost)
   const topology = useDatasetStore((s) => s.topology)

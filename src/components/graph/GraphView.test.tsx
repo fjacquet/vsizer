@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useDatasetStore } from '../../store/datasetStore'
 import { useViewStore } from '../../store/viewStore'
@@ -57,6 +57,16 @@ describe('GraphView', () => {
     fireEvent.click(btn)
     expect(within(screen.getByTestId('graph-panel')).getByText(evil)).toBeInTheDocument()
     expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('follows the html dark class for the renderer dark prop', async () => {
+    render(<GraphView />)
+    const stub = await screen.findByTestId('stub-3d')
+    expect(stub).toHaveAttribute('data-dark', 'false')
+    act(() => document.documentElement.classList.add('dark'))
+    await waitFor(() => expect(stub).toHaveAttribute('data-dark', 'true'))
+    act(() => document.documentElement.classList.remove('dark'))
+    await waitFor(() => expect(stub).toHaveAttribute('data-dark', 'false'))
   })
 
   it('unchecking every cluster shows the empty message', async () => {

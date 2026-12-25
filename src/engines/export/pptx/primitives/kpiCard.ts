@@ -1,7 +1,7 @@
-import type PptxGenJS from 'pptxgenjs'
+import type { PresSlide } from 'pptxgenjs-plus'
 import { FONT, THEME } from '../theme'
 
-type Slide = PptxGenJS.Slide
+type Slide = PresSlide
 /** 6-char hex color (no leading `#`), as pptxgenjs expects. */
 type HexColor = string
 

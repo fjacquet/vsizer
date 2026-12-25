@@ -62,7 +62,7 @@ path aliases in both `vite.config.ts` and `tsconfig.app.json` — is:
   - `engines/aggregation/` — `globals.ts` (estate-wide totals), `perCluster.ts` /
     `aggregateClusters.ts` (per-cluster physical/consumed GHz, mean CPU%/RAM%, vCPU allocation,
     DR-aware reservation), `vinfoMerge.ts` (joining vInfo into vHost rows), `ghz.ts` (MHz→GHz).
-  - `engines/export/pptx/` — `pptxgenjs` deck builder (title + overview + one slide per selected
+  - `engines/export/pptx/` — `pptxgenjs-plus` deck builder (title + overview + one slide per selected
     cluster).
 - `@utils` (`src/utils/`) — small reusable helpers (formatters, csv export, validators); also
   covered by the 75% threshold.
@@ -113,7 +113,7 @@ gate yet, so review the FR view manually until one is added.
   workbook. Do **not** replace this with `npm install xlsx`; the npm package is stuck at 0.18.5
   with known CVEs. The tarball install (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`) is
   the SheetJS-recommended channel.
-- **pptxgenjs** — generates the output deck. The Tailwind theme tokens in `src/index.css`
+- **pptxgenjs-plus** — generates the output deck. The Tailwind theme tokens in `src/index.css`
   (Midnight Executive palette: `--color-primary-*`, `--color-util-{low,mid,high}`,
   `--color-accent-500`) are intended to mirror the PPTX export theme — keep the two in sync.
 - **zustand** — client state, memory-only. **Never** persist `vinfo`/`vhost` rows to URL or

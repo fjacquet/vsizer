@@ -106,7 +106,7 @@ export default defineConfig({
             return 'vendor-react'
           }
           if (id.includes('node_modules/xlsx')) return 'vendor-xlsx'
-          if (id.includes('node_modules/pptxgenjs')) return 'vendor-pptx'
+          if (id.includes('node_modules/pptxgenjs-plus')) return 'vendor-pptx'
           if (id.includes('node_modules/three')) return 'vendor-three'
           if (id.includes('node_modules/zustand')) return 'vendor-state'
           if (id.includes('node_modules/i18next') || id.includes('node_modules/react-i18next')) {

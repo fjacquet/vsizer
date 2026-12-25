@@ -23,7 +23,7 @@ GitHub Pages. No backend exists. After the app loads:
 - The dropped workbook is read with `FileReader` into an in-memory `ArrayBuffer`.
 - SheetJS parses on the main thread (Web Worker is a future option, see PRD §8).
 - Aggregation runs as pure functions in `src/engines/`.
-- The resulting PPTX is assembled by `pptxgenjs` and downloaded directly.
+- The resulting PPTX is assembled by `pptxgenjs-plus` and downloaded directly.
 - No request that carries user data is ever made.
 
 ## Consequences

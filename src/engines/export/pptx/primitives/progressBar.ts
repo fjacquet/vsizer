@@ -1,8 +1,8 @@
-import type PptxGenJS from 'pptxgenjs'
+import type { PresSlide } from 'pptxgenjs-plus'
 import { THEME } from '../theme'
 import { usageColor } from './colors'
 
-type Slide = PptxGenJS.Slide
+type Slide = PresSlide
 
 export interface ProgressBarOptions {
   /** Top-left x in inches. */

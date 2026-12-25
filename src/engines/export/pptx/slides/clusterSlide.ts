@@ -1,4 +1,5 @@
-import type PptxGenJS from 'pptxgenjs'
+import type PptxGenJS from 'pptxgenjs-plus'
+import type { PresSlide } from 'pptxgenjs-plus'
 import type { ClusterAggregate } from '../../../../types'
 import { CONTENTION_THRESHOLDS } from '../../../aggregation/contention'
 import {
@@ -17,7 +18,7 @@ import { drawKpiCard } from '../primitives/kpiCard'
 import { drawProgressBar } from '../primitives/progressBar'
 import { FONT, SLIDE_H, SLIDE_W, THEME } from '../theme'
 
-type Slide = PptxGenJS.Slide
+type Slide = PresSlide
 
 export interface ClusterSlideStrings {
   /**

@@ -1,4 +1,4 @@
-import type PptxGenJS from 'pptxgenjs'
+import type PptxGenJS from 'pptxgenjs-plus'
 import type { ClusterAggregate } from '../../../../types'
 import type { ReplicationEstimate } from '../../../aggregation/replication'
 import { fmtGBps, fmtGbps, fmtGhzPptx, fmtMemMb, fmtPctWhole } from '../format'

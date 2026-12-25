@@ -1,4 +1,4 @@
-import PptxGenJS from 'pptxgenjs'
+import PptxGenJS from 'pptxgenjs-plus'
 import type { ClusterAggregate, GlobalSummary, SourceReplication, VHostRow } from '../../../types'
 import { estimateReplicationBandwidth } from '../../aggregation/replication'
 import type { TopReadinessVm } from '../../aggregation/vinfoMerge'

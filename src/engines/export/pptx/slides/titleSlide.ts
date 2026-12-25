@@ -1,4 +1,4 @@
-import type PptxGenJS from 'pptxgenjs'
+import type PptxGenJS from 'pptxgenjs-plus'
 import type { GlobalSummary } from '../../../../types'
 import { fmtGhzPptx, fmtIntPptx, fmtMemMb, fmtPctWhole } from '../format'
 import { drawKpiCardOnNavy } from '../primitives/kpiCard'

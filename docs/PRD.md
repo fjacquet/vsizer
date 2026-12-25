@@ -213,10 +213,10 @@ The GHz math is unchanged — that's data. Only language and conclusions disappe
 
 ## 8. Risks (V1)
 
-| Risk                                                                              | Mitigation                                                                                           |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Real RVTools / Live Optics column names don't match our aliases                   | Manual mapping panel; growing alias list as users hit edge cases                                     |
-| Massive workbook (> 200 MB) freezes the UI thread                                 | Document the cap in the README; later move parsing to a Web Worker                                   |
-| Browser memory pressure on 1000+ host estates                                     | Same — Worker is the answer if it becomes real                                                       |
-| `pptxgenjs` produces a deck that looks subtly different from the Python reference | Visual QA against `.reference/slide-*.jpg` images; pixel parity is **not** required, brand parity is |
-| Translator hands back invalid JSON                                                | Biome formats JSON as part of `lint:fix`; tests assert all namespaces parse                          |
+| Risk                                                                                   | Mitigation                                                                                           |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Real RVTools / Live Optics column names don't match our aliases                        | Manual mapping panel; growing alias list as users hit edge cases                                     |
+| Massive workbook (> 200 MB) freezes the UI thread                                      | Document the cap in the README; later move parsing to a Web Worker                                   |
+| Browser memory pressure on 1000+ host estates                                          | Same — Worker is the answer if it becomes real                                                       |
+| `pptxgenjs-plus` produces a deck that looks subtly different from the Python reference | Visual QA against `.reference/slide-*.jpg` images; pixel parity is **not** required, brand parity is |
+| Translator hands back invalid JSON                                                     | Biome formats JSON as part of `lint:fix`; tests assert all namespaces parse                          |

@@ -46,13 +46,13 @@ carries the numbers.
   in the export.
 - **Exports** a PPTX (Midnight Executive palette, neutral title slide, one
   overview slide, one slide per cluster, conditional CPU Ready annex) via
-  `pptxgenjs`.
+  `pptxgenjs-plus`.
 
 ## Stack
 
 React 19 · TypeScript (strict) · Vite 8 · Tailwind v4 · Zustand 5 ·
 react-i18next (FR + EN) · Zod · SheetJS (`xlsx@0.20.3` from the official
-tarball, **not** the CVE-affected npm package) · pptxgenjs 4 · Biome ·
+tarball, **not** the CVE-affected npm package) · pptxgenjs-plus 4 · Biome ·
 Vitest + @testing-library/react.
 
 ## Getting started
@@ -134,7 +134,7 @@ src/
 ├── engines/                     # ⚖️  pure logic — coverage-gated (75 %)
 │   ├── parser/                  # xlsx → canonical rows (RVTools + Live Optics adapters)
 │   ├── aggregation/             # per-cluster + global GHz math
-│   └── export/pptx/             # pptxgenjs deck builder
+│   └── export/pptx/             # pptxgenjs-plus deck builder
 ├── utils/                       # ⚖️  formatters, csv export, validators (coverage-gated)
 ├── store/datasetStore.ts        # Zustand: file, vinfo, vhost, selection, aggregates
 ├── hooks/                       # useDatasetUpload, useAggregations, useExport

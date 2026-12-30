@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] — 2026-12-30
+
 ### Added
 
 - **Dependency graph view** (ADR-0022): a Graph toggle in the header opens a full-screen
@@ -35,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `source-map-js`, `brace-expansion`, `fast-uri` and `serialize-javascript`.
   `glob`/`minimatch` advisories under `workbox-build` are fixed with scoped
   `overrides`. `npm audit` now reports 0 vulnerabilities.
+
+### Changed
+
+- Dropped the redundant `minimatch` override: the `glob` ^14 override already brings `minimatch` 11.
 
 ## [1.8.1] — 2026-05-25
 

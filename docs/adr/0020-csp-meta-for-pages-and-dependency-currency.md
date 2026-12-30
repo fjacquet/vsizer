@@ -25,9 +25,10 @@ behind published patches (runtime `zod` advisory GHSA-mrhx-c7xc-m3w5).
    the container policy. `connect-src 'self'` preserves ADR-0001.
 3. Keep dependencies current: `npm audit fix` plus in-range and compatible
    major bumps, gated by ADR-0016 and the full typecheck/lint/test/build run.
-4. `overrides` pin `glob` ^14 and `minimatch` ^11 under `workbox-build`
-   (its latest release still ships the vulnerable ranges). Drop the override
-   once `workbox-build` upgrades them.
+4. `overrides` pin `glob` ^14 under `workbox-build` (its latest release still
+   ships the vulnerable range). Drop the override once `workbox-build` upgrades
+   it. The `minimatch` ^11 pin was dropped on 2026-12-30: `glob` 14 already
+   brings it.
 
 ## Consequences
 

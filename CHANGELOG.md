@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] — 2026-12-30
+
+### Changed
+
+- Lockfile refresh; the dev-only `minimatch` moves to 11.0.31 (GHSA-p9q2-3w37-w9wr).
+
 ## [1.15.0] — 2026-12-30
 
 ### Added

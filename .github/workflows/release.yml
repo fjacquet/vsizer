@@ -11,7 +11,7 @@ jobs:
   release:
     uses: fjacquet/ci/.github/workflows/web-release.yml@v1.6.1
     with:
-      node-version: "24"
+      node-version: "26"
       publish-npm: false
       publish-docker: false
       build-dir: "dist"

@@ -7,4 +7,4 @@ permissions:
 jobs:
   ci:
     uses: fjacquet/ci/.github/workflows/web-ci.yml@v1.6.1
-    with: { node-version: "24" }
+    with: { node-version: "26" }

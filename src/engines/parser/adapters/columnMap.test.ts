@@ -122,13 +122,15 @@ describe('readString', () => {
 })
 
 describe('toRatio', () => {
-  it('keeps already-normalized ratios untouched', () => {
-    expect(toRatio(0.42)).toBe(0.42)
-    expect(toRatio(1.2)).toBe(1.2)
-  })
-
-  it('divides percent-encoded values by 100', () => {
-    expect(toRatio(42)).toBeCloseTo(0.42)
-    expect(toRatio(100)).toBe(1)
+  // RVTools and Live Optics "%" columns are percentages: 1 means 1 %, not 100 %.
+  it.each([
+    [0, 0],
+    [0.5, 0.005],
+    [1, 0.01],
+    [2, 0.02],
+    [42, 0.42],
+    [100, 1],
+  ])('reads %s %% as %s', (percent, ratio) => {
+    expect(toRatio(percent)).toBeCloseTo(ratio)
   })
 })

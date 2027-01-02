@@ -49,7 +49,8 @@ export function useDatasetUpload(): {
 
         let result: IngestResult
         try {
-          result = ingestDataset(ingestFiles, useDatasetStore.getState().stretchedClusters)
+          // No stretched set: a new dataset starts with the DR toggles off.
+          result = ingestDataset(ingestFiles)
         } catch (err) {
           if (err instanceof IngestError) {
             if (err.code === 'NO_CLUSTERS') {
@@ -86,6 +87,12 @@ export function useDatasetUpload(): {
           replication: result.replication,
           topology: result.topology,
         })
+
+        if (result.mergedClusters.length > 0) {
+          toast.warning(t('upload:errors.mergedClusters'), {
+            description: result.mergedClusters.join(', '),
+          })
+        }
 
         const totalRowErrors = result.parseErrors.length
         if (totalRowErrors > 0) {

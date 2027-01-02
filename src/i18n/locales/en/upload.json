@@ -24,6 +24,7 @@
   },
   "errors": {
     "rejected": "Unrecognized format. Drop an RVTools or Live Optics export.",
+    "mergedClusters": "The same cluster appears in several files; its hosts were counted once.",
     "parseFailed": "Failed to read the file: {{message}}",
     "zipExtractFailed": "Could not extract a workbook from the zip: {{message}}"
   }

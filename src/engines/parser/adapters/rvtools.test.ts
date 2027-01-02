@@ -220,18 +220,18 @@ describe('adaptRvtoolsVHost', () => {
     })
   })
 
-  it('passes ratios through untouched when already in 0..1 form', () => {
+  it('reads small percentages as percentages, not as ratios', () => {
     const wb = rvtoolsWorkbook({
       vHostRows: [
         ['Host', 'Cluster', '# Cores', 'Speed', '# Memory', '# CPU usage %', '# Mem usage %'],
-        ['esx-norm', 'CL_X', 12, 2100, 262144, 0.42, 0.18],
+        ['esx-idle', 'CL_X', 12, 2100, 262144, 1, 0.5],
       ],
     })
     const sheet = wb.sheets.get('vHost')
     if (!sheet) throw new Error('fixture missing vHost')
     const rows = adaptRvtoolsVHost(sheet)
-    expect(rows[0]?.cpuRatio).toBe(0.42)
-    expect(rows[0]?.ramRatio).toBe(0.18)
+    expect(rows[0]?.cpuRatio).toBe(0.01)
+    expect(rows[0]?.ramRatio).toBe(0.005)
   })
 
   it('clamps cores and speed to a minimum of 1 to satisfy the schema', () => {
@@ -344,5 +344,28 @@ describe('adaptRvtools (orchestrator)', () => {
     const out = adaptRvtools(wb)
     expect(out.vinfo).toHaveLength(1)
     expect(out.vhost).toHaveLength(1)
+  })
+})
+
+describe('adaptRvtools — same cluster name in two datacenters', () => {
+  it('keeps the two clusters apart, suffixed with the datacenter', () => {
+    const wb = parseXlsx(
+      buildXlsxBuffer({
+        vInfo: [
+          ['VM', 'Powerstate', 'Datacenter', 'Cluster', 'Host', 'CPUs', 'Memory'],
+          ['vm-a', 'poweredOn', 'DC1', 'P', 'esx-a', 2, 4096],
+          ['vm-b', 'poweredOn', 'DC2', 'P', 'esx-b', 2, 4096],
+        ],
+        vHost: [
+          ['Host', 'Datacenter', 'Cluster', '# Cores', 'Speed', 'CPU usage %'],
+          ['esx-a', 'DC1', 'P', 16, 2400, 1],
+          ['esx-b', 'DC2', 'P', 16, 2400, 2],
+        ],
+      }),
+    )
+    const out = adaptRvtools(wb)
+    expect(out.vhost.map((h) => h.cluster)).toEqual(['P [DC1]', 'P [DC2]'])
+    expect(out.vinfo.map((v) => v.cluster)).toEqual(['P [DC1]', 'P [DC2]'])
+    expect(out.vhost.map((h) => h.cpuRatio)).toEqual([0.01, 0.02])
   })
 })

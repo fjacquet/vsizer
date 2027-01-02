@@ -1,6 +1,14 @@
 import type { VHostRow, VInfoRow } from '../../../types'
 import type { ParsedSheet, ParsedWorkbook } from '../parseXlsx'
-import { findSheet, mapColumns, readCol, readNumber, readString, toRatio } from './columnMap'
+import {
+  findColumn,
+  findSheet,
+  mapColumns,
+  readCol,
+  readNumber,
+  readString,
+  toRatio,
+} from './columnMap'
 
 /**
  * RVTools `vInfo` column aliases — RVTools defaults are English; these maps
@@ -55,6 +63,8 @@ const VHOST_COLS = {
     'mem usage',
     'mem use %',
   ],
+  // vCenter instance id: tells apart two estates that reuse cluster/host names.
+  vcenterId: ['vi sdk uuid'],
 } as const
 
 /**
@@ -133,6 +143,7 @@ export const adaptRvtoolsVHost = (sheet: ParsedSheet): VHostRow[] => {
     memoryMb: Math.max(0, readNumber(readCol(row, cols.memoryMb))),
     cpuRatio: toRatio(readNumber(readCol(row, cols.cpuRatio))),
     ramRatio: toRatio(readNumber(readCol(row, cols.ramRatio))),
+    ...(cols.vcenterId ? { vcenterId: readString(readCol(row, cols.vcenterId)) } : {}),
   }))
 }
 
@@ -151,8 +162,47 @@ export const adaptRvtools = (
   // and the adapter aligned.
   const vinfoSheet = findSheet(workbook, ['vinfo', 'rvtools_tabvinfo'])
   const vhostSheet = findSheet(workbook, ['vhost', 'rvtools_tabvhost'])
+  return splitByDatacenter(
+    {
+      vinfo: vinfoSheet ? adaptRvtoolsVInfo(vinfoSheet) : [],
+      vhost: vhostSheet ? adaptRvtoolsVHost(vhostSheet) : [],
+    },
+    vinfoSheet,
+    vhostSheet,
+  )
+}
+
+const datacenters = (sheet: ParsedSheet | undefined): string[] => {
+  if (!sheet) return []
+  const col = findColumn(sheet.headers, ['datacenter'])
+  return sheet.rows.map((row) => readString(readCol(row, col)))
+}
+
+/**
+ * A cluster name is only unique inside one datacenter: when the same name spans
+ * several, suffix it (`P [DC1]`) so the two clusters are not added together.
+ */
+const splitByDatacenter = (
+  rows: { vinfo: VInfoRow[]; vhost: VHostRow[] },
+  vinfoSheet: ParsedSheet | undefined,
+  vhostSheet: ParsedSheet | undefined,
+): { vinfo: VInfoRow[]; vhost: VHostRow[] } => {
+  const hostDc = datacenters(vhostSheet)
+  const byCluster = new Map<string, Set<string>>()
+  const byHost = new Map<string, string>()
+  rows.vhost.forEach((h, i) => {
+    const dc = hostDc[i]
+    if (!dc || !h.cluster) return
+    byHost.set(h.hostName, dc)
+    byCluster.set(h.cluster, (byCluster.get(h.cluster) ?? new Set()).add(dc))
+  })
+  const rename = <T extends { cluster: string }>(row: T, dc: string | undefined): T =>
+    dc && (byCluster.get(row.cluster)?.size ?? 0) > 1
+      ? { ...row, cluster: `${row.cluster} [${dc}]` }
+      : row
+  const vmDc = datacenters(vinfoSheet)
   return {
-    vinfo: vinfoSheet ? adaptRvtoolsVInfo(vinfoSheet) : [],
-    vhost: vhostSheet ? adaptRvtoolsVHost(vhostSheet) : [],
+    vhost: rows.vhost.map((h, i) => rename(h, hostDc[i])),
+    vinfo: rows.vinfo.map((v, i) => rename(v, vmDc[i] || byHost.get(v.host))),
   }
 }

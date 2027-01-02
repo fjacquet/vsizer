@@ -132,3 +132,10 @@ Accept N files in a single drop. Implementation:
   single report"). Rejected.
 
 [#7]: https://github.com/fjacquet/vsizer/issues/7
+
+## Amendment (2027-01-02)
+
+A cluster name shared by several files is suffixed only when the clusters are distinct. When the
+files name at least one same host (and no differing `VI SDK UUID`), they describe one cluster: each
+host is counted once (later file wins), each VM name comes from the file that lists it the most, and
+a warning names the cluster. Files are identified by position, not by filename.

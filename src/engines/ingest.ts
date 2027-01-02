@@ -44,6 +44,8 @@ export interface IngestResult {
   replication: SourceReplication[]
   /** Topology rows concatenated across files (ADR-0022). */
   topology: Topology
+  /** Clusters found in more than one file and counted once. */
+  mergedClusters: string[]
 }
 
 export function ingestDataset(
@@ -94,7 +96,7 @@ export function ingestDataset(
   if (perFile.length === 0)
     throw new IngestError('NO_SOURCE', 'No file parsed to a known RVTools/LiveOptics source')
 
-  const { vinfo, vhost } = resolveClusterCollisions(perFile)
+  const { vinfo, vhost, mergedClusters } = resolveClusterCollisions(perFile)
   const clusters = aggregateClusters({ vinfo, vhost, stretchedClusters })
   if (clusters.length === 0)
     throw new IngestError('NO_CLUSTERS', 'No clusters found in the dataset')
@@ -116,5 +118,6 @@ export function ingestDataset(
     failedFiles,
     replication,
     topology,
+    mergedClusters,
   }
 }

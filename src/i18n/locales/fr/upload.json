@@ -24,6 +24,7 @@
   },
   "errors": {
     "rejected": "Format non reconnu. Glissez un export RVTools ou Live Optics.",
+    "mergedClusters": "Un même cluster figure dans plusieurs fichiers ; ses hôtes ne sont comptés qu’une fois.",
     "parseFailed": "Impossible de lire le fichier : {{message}}",
     "zipExtractFailed": "Impossible d'extraire un classeur de l'archive zip : {{message}}"
   }

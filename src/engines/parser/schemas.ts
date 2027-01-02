@@ -58,6 +58,7 @@ export const VHostRowSchema = z.object({
   // Allow slight overrun (1.05) since some sources clamp at 100 % imperfectly.
   cpuRatio: z.number().min(0).max(1.5),
   ramRatio: z.number().min(0).max(1.5),
+  vcenterId: z.string().optional(),
 })
 
 export const ClusterAggregateSchema = z.object({

@@ -86,8 +86,8 @@ export const readNumber = (v: unknown): number => {
 export const readString = (v: unknown): string => (v == null ? '' : String(v).trim())
 
 /**
- * Convert a percentage value to a 0..1 ratio defensively. Some sources
- * already store ratios (0.234), others percentages (23.4); we infer from
- * magnitude. Values >1.5 are treated as percentages and divided by 100.
+ * Convert a utilization cell to a 0..1 ratio. The unit comes from the source
+ * format, never from the value: RVTools (`CPU usage %`) and Live Optics
+ * (`CPU Utilization %`, `Average CPU %`) export percentages, so `1` is 1 %.
  */
-export const toRatio = (n: number): number => (n > 1.5 ? n / 100 : n)
+export const toRatio = (percent: number): number => percent / 100

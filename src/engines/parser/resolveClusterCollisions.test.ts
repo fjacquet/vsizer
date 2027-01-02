@@ -182,4 +182,53 @@ describe('resolveClusterCollisions', () => {
     expect(fileB.vhost[0]?.cluster).toBe('Prod')
     expect(fileB.vinfo[0]?.cluster).toBe('Prod')
   })
+
+  it('two different files with the same filename stay two clusters', () => {
+    const out = resolveClusterCollisions([
+      {
+        filename: 'RVTools_export_all.xlsx',
+        vhost: [host({ hostName: 'a-esx-01' })],
+        vinfo: [vm({ vmName: 'a-vm' })],
+      },
+      {
+        filename: 'RVTools_export_all.xlsx',
+        vhost: [host({ hostName: 'b-esx-01' })],
+        vinfo: [vm({ vmName: 'b-vm' })],
+      },
+    ])
+    expect(out.vhost.map((h) => h.cluster)).toEqual([
+      'CL_PROD (RVTools_export_all)',
+      'CL_PROD (RVTools_export_all #2)',
+    ])
+    expect(out.mergedClusters).toEqual([])
+  })
+
+  it('two exports of one cluster count each host once and lose no VM', () => {
+    const out = resolveClusterCollisions([
+      {
+        filename: 'x1.xlsx',
+        vhost: [host(), host({ hostName: 'esx-02' })],
+        vinfo: [vm({ vmName: 'kept' }), vm({ vmName: 'removed-later' })],
+      },
+      {
+        filename: 'x2.xlsx',
+        vhost: [host({ cpuRatio: 0.5 }), host({ hostName: 'esx-02' })],
+        vinfo: [vm({ vmName: 'kept' }), vm({ vmName: 'added' })],
+      },
+    ])
+    expect(out.vhost.map((h) => [h.hostName, h.cluster, h.cpuRatio])).toEqual([
+      ['esx-01', 'CL_PROD', 0.5],
+      ['esx-02', 'CL_PROD', 0.3],
+    ])
+    expect(out.vinfo.map((v) => v.vmName).sort()).toEqual(['added', 'kept', 'removed-later'])
+    expect(out.mergedClusters).toEqual(['CL_PROD'])
+  })
+
+  it('same cluster and host names in two vCenters stay separate', () => {
+    const out = resolveClusterCollisions([
+      { filename: 'a.xlsx', vhost: [host({ vcenterId: 'vc-a' })], vinfo: [vm()] },
+      { filename: 'b.xlsx', vhost: [host({ vcenterId: 'vc-b' })], vinfo: [vm()] },
+    ])
+    expect(out.vhost.map((h) => h.cluster)).toEqual(['CL_PROD (a)', 'CL_PROD (b)'])
+  })
 })

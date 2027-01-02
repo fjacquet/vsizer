@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.0] — 2027-01-02
+
+### Fixed
+
+- A host at 1 % CPU or memory was read as 100 %. Utilization columns are now always read as percentages.
+- The same cluster found in two files (export dropped twice, or two dates) is counted once, with a warning.
+- Two different files with the same name are no longer fused into one cluster.
+- A cluster name reused in two datacenters is kept as two clusters (`name [datacenter]`, RVTools).
+- Reloading files no longer keeps the DR reservation of a previously stretched cluster.
+
 ## [1.16.0] — 2026-12-30
 
 ### Changed

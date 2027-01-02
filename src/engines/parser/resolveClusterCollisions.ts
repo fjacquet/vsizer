@@ -17,58 +17,126 @@ const STRIPPABLE_EXTENSION = /\.(xlsx|xlsm|xlsb|csv|ods|zip)$/i
 
 const stripExtension = (filename: string): string => filename.replace(STRIPPABLE_EXTENSION, '')
 
+/** One physical cluster, and the files (indexes) that describe it. */
+interface ClusterGroup {
+  files: number[]
+  hosts: Set<string>
+  vcenterIds: Set<string>
+}
+
 /**
- * Concatenate rows from N workbooks into a single (vinfo, vhost) pair,
- * disambiguating cluster names that collide across files.
+ * Two files describe the same cluster when they name at least one same host,
+ * unless both carry a vCenter id and the ids differ.
+ * shortcut: two vCenter-less sources that reuse cluster AND host names are
+ * merged; compare more host facts if that ever happens.
+ */
+const sameCluster = (a: ClusterGroup, b: ClusterGroup): boolean => {
+  const otherVcenter =
+    a.vcenterIds.size > 0 &&
+    b.vcenterIds.size > 0 &&
+    ![...b.vcenterIds].some((id) => a.vcenterIds.has(id))
+  return !otherVcenter && [...b.hosts].some((h) => a.hosts.has(h))
+}
+
+const groupClusters = (perFile: FileScopedRows[]): Map<string, ClusterGroup[]> => {
+  const out = new Map<string, ClusterGroup[]>()
+  perFile.forEach((file, index) => {
+    const local = new Map<string, ClusterGroup>()
+    for (const h of file.vhost) {
+      const g = local.get(h.cluster) ?? { files: [index], hosts: new Set(), vcenterIds: new Set() }
+      g.hosts.add(h.hostName.toLowerCase())
+      if (h.vcenterId) g.vcenterIds.add(h.vcenterId)
+      local.set(h.cluster, g)
+    }
+    for (const [cluster, g] of local) {
+      const groups = out.get(cluster) ?? []
+      const match = groups.find((other) => sameCluster(other, g))
+      if (match) {
+        match.files.push(index)
+        for (const h of g.hosts) match.hosts.add(h)
+        for (const id of g.vcenterIds) match.vcenterIds.add(id)
+      } else groups.push(g)
+      out.set(cluster, groups)
+    }
+  })
+  return out
+}
+
+/**
+ * Concatenate rows from N workbooks into a single (vinfo, vhost) pair
+ * (issue #7, ADR-0017). Files are identified by position, not by name.
  *
- * Algorithm (issue #7, ADR-0017):
- *   1. Walk all `vhost` rows and build `Map<clusterName, Set<filename>>`.
- *      The host side defines the cluster set — same convention as
- *      `aggregateClusters`.
- *   2. A cluster whose set has size > 1 is colliding. For each colliding
- *      cluster, every contributing file's rows (BOTH `vhost` and `vinfo`)
- *      get the cluster field rewritten to
- *      `"<original> (<filename without extension>)"`. Clusters that
- *      appear in exactly one file are left untouched.
- *   3. The function never mutates its input — it produces fresh row
- *      copies for the rewritten rows and pass-through references for
- *      the rest.
+ *  - A cluster name used by distinct clusters is suffixed with the source
+ *    filename, on both `vhost` and `vinfo` rows.
+ *  - The same cluster found in several files (same export dropped twice, or
+ *    two dates of one vCenter) is merged: each host counted once (the later
+ *    file wins), and each VM name taken from the file that lists it the most,
+ *    so no VM is dropped and none is doubled. Reported in `mergedClusters`.
  *
- * Edge case: VMs whose `cluster` field doesn't appear in any host row of
- * the same file are passed through unchanged. `aggregateClusters` will
- * later drop them (the existing single-file behaviour).
+ * VMs whose `cluster` matches no host row of their file pass through
+ * unchanged. Input is never mutated.
  */
 export const resolveClusterCollisions = (
   perFile: FileScopedRows[],
-): { vinfo: VInfoRow[]; vhost: VHostRow[] } => {
-  // Step 1: build the collision map from host rows.
-  const filesPerCluster = new Map<string, Set<string>>()
-  for (const file of perFile) {
-    const localClusters = new Set<string>()
-    for (const h of file.vhost) localClusters.add(h.cluster)
-    for (const cluster of localClusters) {
-      const set = filesPerCluster.get(cluster) ?? new Set<string>()
-      set.add(file.filename)
-      filesPerCluster.set(cluster, set)
+): { vinfo: VInfoRow[]; vhost: VHostRow[]; mergedClusters: string[] } => {
+  const groups = groupClusters(perFile)
+
+  // Suffix per colliding group; two files with the same name get `#n`.
+  const names = new Map<ClusterGroup, string>()
+  const mergedClusters: string[] = []
+  for (const [cluster, list] of groups) {
+    const used = new Map<string, number>()
+    for (const g of list) {
+      let name = cluster
+      if (list.length > 1) {
+        const stem = stripExtension(perFile[g.files[0] ?? 0]?.filename ?? '')
+        const n = (used.get(stem) ?? 0) + 1
+        used.set(stem, n)
+        name = `${cluster} (${stem}${n > 1 ? ` #${n}` : ''})`
+      }
+      names.set(g, name)
+      if (g.files.length > 1) mergedClusters.push(name)
     }
   }
 
-  const isColliding = (cluster: string): boolean => (filesPerCluster.get(cluster)?.size ?? 0) > 1
+  const groupOf = (cluster: string, index: number): ClusterGroup | undefined =>
+    groups.get(cluster)?.find((g) => g.files.includes(index))
 
-  // Step 2: rewrite or pass through per file.
+  const hosts = new Map<string, VHostRow>()
   const outVhost: VHostRow[] = []
+  // VM rows of merged clusters: (cluster, VM name) → the rows of one file.
+  const vms = new Map<string, VInfoRow[]>()
   const outVinfo: VInfoRow[] = []
 
-  for (const file of perFile) {
-    const suffix = ` (${stripExtension(file.filename)})`
+  perFile.forEach((file, index) => {
+    const renamed = <T extends { cluster: string }>(row: T, name: string): T =>
+      name === row.cluster ? row : { ...row, cluster: name }
 
     for (const h of file.vhost) {
-      outVhost.push(isColliding(h.cluster) ? { ...h, cluster: `${h.cluster}${suffix}` } : h)
+      const g = groupOf(h.cluster, index)
+      const row = g ? renamed(h, names.get(g) ?? h.cluster) : h
+      if (g && g.files.length > 1) {
+        hosts.set(JSON.stringify([row.cluster, row.hostName.toLowerCase()]), row)
+      } else outVhost.push(row)
     }
-    for (const v of file.vinfo) {
-      outVinfo.push(isColliding(v.cluster) ? { ...v, cluster: `${v.cluster}${suffix}` } : v)
-    }
-  }
 
-  return { vinfo: outVinfo, vhost: outVhost }
+    const local = new Map<string, VInfoRow[]>()
+    for (const v of file.vinfo) {
+      const g = groupOf(v.cluster, index)
+      const row = g ? renamed(v, names.get(g) ?? v.cluster) : v
+      if (g && g.files.length > 1) {
+        const key = JSON.stringify([row.cluster, row.vmName])
+        local.set(key, [...(local.get(key) ?? []), row])
+      } else outVinfo.push(row)
+    }
+    for (const [key, rows] of local) {
+      if (rows.length >= (vms.get(key)?.length ?? 0)) vms.set(key, rows)
+    }
+  })
+
+  return {
+    vinfo: [...outVinfo, ...[...vms.values()].flat()],
+    vhost: [...outVhost, ...hosts.values()],
+    mergedClusters,
+  }
 }

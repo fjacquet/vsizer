@@ -19,4 +19,6 @@ export interface VHostRow {
   cpuRatio: number
   /** Mean RAM utilization in [0, 1]. */
   ramRatio: number
+  /** RVTools `VI SDK UUID`. Empty/absent when the source has no vCenter id. */
+  vcenterId?: string
 }
